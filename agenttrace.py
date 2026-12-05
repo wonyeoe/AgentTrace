@@ -69,7 +69,13 @@ def create_task(request, tasks=TASKS):
             continue
     task = dict(task_id=task_id, user_request=request, codex_session_id=None,
                 ai_responses=[], status="running", exit_code=None, error=None)
-    save_task(directory, task)
+    try:
+        save_task(directory, task)
+    except OSError as exc:
+        raise OSError(
+            f"작업 {task_id} 최초 요약 저장 실패. Codex를 실행하지 않았으며 "
+            f"저장 기록의 재조회는 보장할 수 없습니다: {exc}"
+        ) from exc
     return directory, task
 
 
@@ -85,6 +91,15 @@ def parse_line(raw_line, task_id, sequence):
         error = f"JSON 파싱 실패: {exc}"
     return dict(task_id=task_id, sequence=sequence, raw_line=raw_line,
                 event=event, parse_error=error)
+
+
+def serialize_record(record):
+    """행 데이터 오류만 복구한다. 파일 쓰기 오류는 호출자가 처리한다."""
+    try:
+        return json.dumps(record, ensure_ascii=True, allow_nan=False)
+    except (ValueError, TypeError, RecursionError) as exc:
+        record.update(event=None, parse_error=f"이벤트 직렬화 실패 ({type(exc).__name__}): {exc}")
+        return json.dumps(record, ensure_ascii=True, allow_nan=False)
 
 
 class EventState:
@@ -186,7 +201,8 @@ def run_task(request, tasks=TASKS, executable=None, *, command=None, on_created=
                     record = parse_line(text, task["task_id"], sequence)
                     if any(0xDC80 <= ord(char) <= 0xDCFF for char in text):
                         record.update(event=None, parse_error="UTF-8 디코딩 실패")
-                    events.write(json.dumps(record, ensure_ascii=True, allow_nan=False) + "\n")
+                    serialized = serialize_record(record)
+                    events.write(serialized + "\n")
                     events.flush()
                     state.accept(record)
                 state.finish(process.wait())

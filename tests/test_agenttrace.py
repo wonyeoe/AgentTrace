@@ -97,6 +97,84 @@ class TraceTests(unittest.TestCase):
         self.assertTrue(records[2]["parse_error"])
         self.assertEqual(records[3]["event"]["type"], "future.event")
 
+    def assert_overflow_preserved(self, raw_line):
+        task = self.run_mock(EVENTS[:2] + [raw_line] + EVENTS[2:])
+        lines = (self.tasks / task["task_id"] / "events.jsonl").read_text(encoding="utf-8").splitlines()
+        records = [json.loads(line, parse_constant=app.reject_constant) for line in lines]
+        self.assertEqual(len(records), 5)
+        self.assertEqual([row["sequence"] for row in records], [1, 2, 3, 4, 5])
+        self.assertTrue(all(row["task_id"] == task["task_id"] for row in records))
+        self.assertEqual(records[2]["raw_line"], raw_line)
+        self.assertIsNone(records[2]["event"])
+        self.assertIn("직렬화 실패", records[2]["parse_error"])
+        self.assertEqual([row["event"] for row in records[3:]], EVENTS[2:])
+        self.assertTrue(all(row["parse_error"] is None for row in records[3:]))
+        self.assertEqual(task["ai_responses"], ["가상 응답"])
+        self.assertEqual((task["status"], task["exit_code"]), ("failed", 0))
+        self.assertIn("이벤트 3:", task["error"])
+        self.assertEqual(app.load_task(task["task_id"], self.tasks), task)
+
+    def test_overflow_event_preserves_raw_and_continues(self):
+        for number in ("1e400", "-1e400"):
+            with self.subTest(number=number):
+                self.assert_overflow_preserved('{"type":"future.event","value":' + number + '}')
+
+    def test_nested_overflow_objects_and_arrays(self):
+        for raw_line in (
+            '{"type":"future.event","value":{"nested":{"number":1e400}}}',
+            '{"type":"future.event","value":[0,{"nested":[-1e400]}]}',
+            '[1,[{"number":1e400}]]',
+        ):
+            with self.subTest(raw_line=raw_line):
+                self.assert_overflow_preserved(raw_line)
+
+    def test_unserializable_event_becomes_row_error(self):
+        cyclic = []
+        cyclic.append(cyclic)
+        for event in ({"value": object()}, cyclic):
+            with self.subTest(event_type=type(event).__name__):
+                record = dict(task_id="synthetic-id", sequence=7, raw_line='{"type":"future.event"}',
+                              event=event, parse_error=None)
+                serialized = app.serialize_record(record)
+                restored = json.loads(serialized, parse_constant=app.reject_constant)
+                self.assertEqual(restored, record)
+                self.assertEqual(restored["task_id"], "synthetic-id")
+                self.assertEqual(restored["sequence"], 7)
+                self.assertEqual(restored["raw_line"], '{"type":"future.event"}')
+                self.assertIsNone(restored["event"])
+                self.assertIn("직렬화 실패", restored["parse_error"])
+
+    def test_initial_save_failure_cli_reports_id_without_codex(self):
+        directory, existing = app.create_task("existing", self.tasks)
+        before = (directory / "task.json").read_bytes()
+        task_id = str(uuid.uuid4())
+        script = f'''
+import agenttrace as app
+import sys
+import uuid
+from unittest.mock import patch
+original = app.create_task
+def create(request, tasks):
+    return original(request, {str(self.tasks)!r})
+with patch.object(app, "create_task", side_effect=create), \\
+     patch.object(app.uuid, "uuid4", return_value=uuid.UUID({task_id!r})), \\
+     patch.object(app, "save_task", side_effect=PermissionError("synthetic initial failure")), \\
+     patch.object(app.subprocess, "Popen") as popen:
+    code = app.main(["run", "synthetic request"])
+    popen.assert_not_called()
+raise SystemExit(code)
+'''
+        result = subprocess.run([sys.executable, "-X", "utf8", "-c", script], cwd=app.ROOT,
+                                capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(f"작업 {task_id} 최초 요약 저장 실패", result.stderr)
+        self.assertIn("재조회는 보장할 수 없습니다", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertTrue((self.tasks / task_id).is_dir())
+        self.assertFalse((self.tasks / task_id / "task.json").exists())
+        self.assertEqual((directory / "task.json").read_bytes(), before)
+
     def test_unknown_event_allowed(self):
         task = self.run_mock(EVENTS[:2] + [{"type": "future.event", "extra": True}] + EVENTS[2:])
         self.assertEqual(task["status"], "succeeded")
