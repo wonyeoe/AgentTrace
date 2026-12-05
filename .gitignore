@@ -1,0 +1,52 @@
+# 로컬 실행 기록: 사용자 요청, AI 응답, 이벤트, 오류 출력
+/data/
+/logs/
+/runs/
+*.log
+
+# Python 캐시 및 테스트 도구 산출물
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# 가상환경 및 패키징 산출물
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# 환경 변수, 인증 정보 및 로컬 도구 설정
+.env
+.env.*
+!.env.example
+.codex/
+.aws/
+.azure/
+.ssh/
+secrets/
+credentials/
+auth.json
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 편집기 및 운영체제 임시 파일
+.idea/
+.vscode/
+*.swp
+*.swo
+*.tmp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
