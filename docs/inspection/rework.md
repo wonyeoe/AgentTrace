@@ -6,7 +6,11 @@
 - Inspection 대상 커밋: `f8a8f8d`
 - 원문: [inspection_report.md](inspection_report.md)
 - Rework 검증일: 2026-12-05
-- 상태: INS-01·02 수정 및 회귀 테스트 완료. 독립 Inspector의 Follow-up 판정은 미수행·대기 상태다.
+- Rework 및 Follow-up 대상 커밋: `a13a064`
+- 현재 상태: 구현·검증·Inspection·Rework·독립 Follow-up 완료. [최종 보고서](followup_report.md)에 따라 INS-01·02는 Resolved, INS-03은 Deferred다. 검토한 Rework 범위 내 신규 결함은 0건이며 기존 완료 기준 4개는 충족했다.
+- 종료 결정: 사용자는 INS-03을 후속 개발 단계의 검증 항목으로 남기고 첫 마일스톤의 개발 및 Inspection을 종료하기로 결정했다. AgentTrace 전체 프로젝트의 완료를 뜻하지 않는다.
+
+아래 수정·검증 이력과 사용자 수용 결정은 당시 기록으로 보존한다. 아래의 Follow-up 대기 표기는 최종 판정 이전 상태이며 현재는 위 최종 상태를 따른다. Inspector는 전체 unittest 및 실제 Codex 요청을 직접 재실행하지 않았고 원본 실행 로그·기존 기록 전체 해시도 대조하지 않았다. 전체 하위 프로세스 종료 미확인 등의 기존 한계는 유지한다. 이번 문서 갱신은 추가 실행이나 새로운 Follow-up 판정이 아니며 Git 커밋을 수행하지 않는다.
 
 | 발견 사항 | 사용자 결정 | 근거와 이번 처리 |
 | --- | --- | --- |

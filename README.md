@@ -2,7 +2,11 @@
 
 AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI 작업 기록, 기술적 의사결정, 근거 및 코드 변경 이력을 연결하여 추적성을 제공하는 소프트웨어다.
 
-6주 개발 계획의 첫 마일스톤에 해당하는 실행·저장·조회 경로를 구현했다. 2026-12-05 사용자가 별도 Windows PowerShell에서 수행한 실제 검증 결과를 기준으로 기존 완료 기준 4개를 모두 충족했다. 단위 테스트 20개도 통과했다. 실제 검증과 모의 검증의 구분 및 한계는 [검증 기록](docs/validation.md)에 정리했다.
+6주 개발 계획의 첫 마일스톤은 구현, 검증, 독립 Inspection, Rework 및 Follow-up을 완료했다. 기존 완료 기준 4개를 충족했으며, 사용자는 INS-03을 후속 검증 항목으로 남기고 첫 마일스톤의 개발 및 Inspection을 종료하기로 결정했다. 이는 AgentTrace 전체 프로젝트의 완료를 의미하지 않는다.
+
+[독립 Follow-up 보고서](docs/inspection/followup_report.md)의 최종 판정은 INS-01(Major)·INS-02(Minor) **Resolved**, INS-03(Observation) **Deferred**다. 검토한 Rework 범위 내 신규 결함은 0건이다. 초기 설계는 `0a6e754`, 최초 구현·Inspection 대상은 `f8a8f8d`, Rework·Follow-up 대상은 `a13a064`다.
+
+초기 단위 테스트 20개 통과와 Rework 이후 24개 통과(Author 2.300초, 사용자 2.415초), 사용자 실제 Codex 실행·종료 후 재조회 결과를 [검증 기록](docs/validation.md)에 보존한다. Inspector는 전체 unittest와 실제 Codex 요청을 직접 재실행하지 않았다. 전체 하위 프로세스 종료 미확인, 원본 로그 및 기존 작업 파일 전체 내용·해시 미대조 등의 한계도 유지한다.
 
 ## 범위와 완료 기준
 
@@ -13,7 +17,7 @@ Codex CLI 실행 이벤트를 수집·저장하고 하나의 작업 ID에 연결
 - 사용자 요청, Codex 세션 ID, AI 응답 및 작업 완료 상태 저장
 - 프로그램 종료 후 저장된 데이터 재조회 성공
 
-Git diff 및 커밋 자동 연동, LLM 기반 의사결정 분석, SQLite, 웹 UI, 다중 AI 에이전트 지원은 제외한다. Git 커밋과 Inspection은 이번 작업에서 수행하지 않는다.
+Git diff 및 커밋 자동 연동, LLM 기반 의사결정 분석, SQLite, 웹 UI, 다중 AI 에이전트 지원은 첫 마일스톤에서 제외한다. 이번 최종 상태 갱신은 문서에 한정하며 추가 테스트·실제 Codex 요청·Git 커밋은 수행하지 않는다.
 
 ## 환경 및 사용법
 

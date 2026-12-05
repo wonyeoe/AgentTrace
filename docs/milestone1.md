@@ -2,7 +2,11 @@
 
 ## 목표와 상태
 
-Codex CLI 실행 이벤트를 수집·저장하고 하나의 작업 ID에 연결하는 최소 데이터 경로를 검증한다. 2026-12-05 사용자가 별도 Windows PowerShell에서 수행한 실제 검증 결과를 기준으로 아래 기존 완료 기준 4개를 모두 충족했다. 요구사항과 검증 기준은 변경하지 않는다. 실제·모의 검증의 대응 관계, 판정 및 한계는 [검증 기록](validation.md)에 정리한다. Git 커밋과 Inspection은 수행하지 않았다.
+Codex CLI 실행 이벤트를 수집·저장하고 하나의 작업 ID에 연결하는 최소 데이터 경로를 검증한다. 2026-12-05 사용자가 별도 Windows PowerShell에서 수행한 실제 검증 결과를 기준으로 아래 기존 완료 기준 4개를 모두 충족했다. 구현, 검증, 독립 Inspection, Rework 및 Follow-up을 완료했으며 사용자가 첫 마일스톤의 개발 및 Inspection 종료를 결정했다. AgentTrace 전체 프로젝트의 완료를 의미하지 않는다.
+
+초기 설계 `0a6e754`, 최초 구현·Inspection 대상 `f8a8f8d`, Rework·Follow-up 대상 `a13a064`를 기준으로 이력을 구분한다. [독립 Follow-up](inspection/followup_report.md)의 판정은 INS-01·02 Resolved, INS-03 Deferred이며 검토한 Rework 범위 내 신규 결함은 0건이다. INS-03은 후속 개발 단계의 검증 항목으로 남긴다.
+
+Inspector의 전체 unittest·실제 Codex 미재실행, 전체 하위 프로세스 종료 미확인, 원본 로그·기존 기록 전체 해시 미대조 한계는 유지한다. 요구사항과 검증 기준은 변경하지 않는다. 실제·모의 검증의 대응 관계와 기존 실행 결과는 [검증 기록](validation.md)에 보존한다. 이번 최종 상태 갱신에서는 추가 실행이나 Git 커밋을 수행하지 않는다.
 
 ## 원래 완료 기준
 
