@@ -2,37 +2,111 @@
 
 AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI 작업 기록, 기술적 의사결정, 근거 및 코드 변경 이력을 연결하여 추적성을 제공하는 소프트웨어다.
 
-소프트웨어공학 실습 과제의 6주 개발 계획 중 첫 번째 마일스톤을 준비하고 있다. 현재 저장소에는 개발 지침과 명세만 있으며, 실행 가능한 프로그램은 아직 구현하지 않았다. 실제 테스트 요청 실행 및 마일스톤 검증도 수행하지 않았다.
+6주 개발 계획의 첫 마일스톤에 해당하는 실행·저장·조회 경로를 구현했다. 2026-12-05 사용자가 별도 Windows PowerShell에서 수행한 실제 검증 결과를 기준으로 기존 완료 기준 4개를 모두 충족했다. 단위 테스트 20개도 통과했다. 실제 검증과 모의 검증의 구분 및 한계는 [검증 기록](docs/validation.md)에 정리했다.
 
-## 첫 번째 마일스톤
+## 범위와 완료 기준
 
-Codex CLI 실행 이벤트를 수집·저장하고 하나의 작업 ID에 연결하는 최소 데이터 경로를 검증한다.
-
-완료 기준은 다음과 같다.
+Codex CLI 실행 이벤트를 수집·저장하고 하나의 작업 ID에 연결하는 최소 데이터 경로를 검증한다. 원래 완료 기준을 유지한다.
 
 - 테스트 요청 1건 이상 실제 실행
 - 고유한 작업 ID 생성
 - 사용자 요청, Codex 세션 ID, AI 응답 및 작업 완료 상태 저장
 - 프로그램 종료 후 저장된 데이터 재조회 성공
 
-Windows 환경에서 Python 표준 라이브러리를 우선 사용한다. Python `subprocess`로 `codex exec --json`을 실행하여 JSONL 이벤트를 수집하고, JSON 및 JSONL 파일에 로컬 저장한다. 구현할 CLI는 작업 실행 및 기록 조회 기능을 제공한다.
+Git diff 및 커밋 자동 연동, LLM 기반 의사결정 분석, SQLite, 웹 UI, 다중 AI 에이전트 지원은 제외한다. Git 커밋과 Inspection은 이번 작업에서 수행하지 않는다.
 
-## 현재 개발 범위
+## 환경 및 사용법
 
-이번 초기 설정 작업은 `AGENTS.md`, `README.md`, `docs/milestone1.md`, `docs/decisions.md`, `.gitignore` 작성으로 한정한다. 실제 기능 구현, Git 커밋 및 마일스톤 완료 처리는 포함하지 않는다.
+확인 환경은 Windows, Python 3.14.6, Codex CLI 0.174.0, Git 2.44.0.windows.1, Node.js 24.11.0이다. Python 표준 라이브러리만 사용하므로 패키지 설치가 필요 없다. 실제 실행에는 Codex 인증과 네트워크 연결이 필요하다.
 
-첫 마일스톤에서 Git diff 및 커밋 자동 연동, LLM 기반 의사결정 분석, SQLite 데이터베이스, 웹 UI, 다중 AI 에이전트 지원은 제외한다. 프로젝트 전체 목표인 의사결정·근거·코드 변경의 연결은 이번 단계에서 구현하지 않는다.
+프로젝트 루트에서 PowerShell을 연다.
 
-## 개발 및 기록 관리
+```powershell
+python -X utf8 agenttrace.py run '파일을 변경하지 말고 AgentTrace 연결 확인이라는 문장으로 답해 주세요.'
+python -X utf8 agenttrace.py show '실행 시 표시된 UUID'
+```
 
-- 문서는 한국어로 작성하고 소스코드 식별자는 영어를 사용한다.
-- 실행 기록의 예정 저장 위치는 `data/tasks/<task_id>/`이며 Git 추적에서 제외한다.
-- 인증 정보와 민감한 요청·응답·실행 기록은 저장소에 추가하지 않는다.
-- 향후 실제 실행에는 Python, Codex CLI 및 유효한 Codex 인증 환경이 필요하다. 지원 버전과 Windows 호출 방식은 구현 전 확인한다.
-- CLI 명령 이름과 옵션은 아직 확정하지 않았다. 설치 및 실행 안내는 기능 구현 후 실제 동작을 검증하여 추가한다.
+`run`의 요청 인자를 생략하면 대화식으로 입력한다. PowerShell의 특수문자를 그대로 전달하려면 작은따옴표로 감싸거나 대화식 입력을 사용한다. `show`는 저장 파일만 읽는다. 실행 중이거나 강제 종료된 `running` 기록에는 미완료 안내를 표시한다.
+
+실행은 `codex exec --json --sandbox read-only -`에 해당한다. npm 래퍼에서 네이티브 `.exe`를 찾아 `shell=False`로 호출하고 요청은 UTF-8 stdin으로 전달한다. 자동 탐색이 실패하면 다음과 같이 지정한다.
+
+```powershell
+python -X utf8 agenttrace.py run --codex-executable 'C:\실제\설치경로\codex.exe' '연결 확인 문장으로 답해 주세요.'
+```
+
+stdout에는 작업 요약 JSON, stderr에는 작업 ID와 안내·오류를 출력한다. `run` 종료 코드는 성공 0, 실패 1, 처리된 사용자 중단 130이다. 인자 사용 오류는 2다. `show`의 0은 조회 성공이며 저장된 작업의 성공을 의미하지 않는다.
+
+저장된 `exit_code`는 Codex 자식 프로세스의 종료 코드이며 AgentTrace CLI 자체의 종료 코드와 다르다. 실제 Ctrl+C 검증에서는 `interrupted`와 저장된 `exit_code: 1`을 확인했다. 하위 프로세스 전체의 종료 여부는 프로세스 목록으로 확인하지 않았다. 비대화형 실행에서 사용자 승인이 필요한 작업은 거부될 수 있으며 기존 승인 정책과 샌드박스 설정은 유지한다.
+
+## 저장 및 실패 처리
+
+저장 위치는 현재 터미널 위치와 무관하게 `agenttrace.py`가 있는 저장소의 `data/tasks/<task_id>/`다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `task.json` | 작업 ID, 요청, 세션 ID, 응답 목록, 상태, 종료 코드, 오류 |
+| `events.jsonl` | 작업 ID·수신 순서·원본 행·파싱 결과·파싱 오류 |
+| `stderr.log` | Codex 표준 오류 |
+
+UUID 충돌 시 새 ID를 생성하고 기존 기록을 덮어쓰지 않는다. 비정상 이벤트도 보존하며, 종료 코드 0·성공 종료 이벤트·필수 데이터가 모두 확인되어야 성공 처리한다. 요약은 임시 파일 작성 후 교체한다. 저장 장치 오류로 최종 저장에 실패하면 오류를 반환하고 성공을 주장하지 않는다. 강제 종료 시에는 `running`이나 임시 파일이 남을 수 있으며 자동 복구하지 않는다. 조회는 손상된 JSON·잘못된 필드·UUID가 아닌 경로 입력을 거부한다.
+
+기록과 인증 정보는 Git 제외 대상이다. `.gitignore`는 암호화나 이미 추적된 파일 제거를 제공하지 않는다. 문서는 한국어, 소스코드와 JSON 필드 식별자는 영어로 작성한다.
+
+## 모의 테스트
+
+```powershell
+python -X utf8 -m unittest discover -s tests -v
+```
+
+가상 이벤트와 Python 자식 프로세스를 사용한다. 실제 Codex API를 호출하지 않는다. [검증 기록 및 M1-VAL-01~09 대응표](docs/validation.md)를 참고한다.
+
+## 별도 PowerShell에서 실제 검증
+
+Codex 세션 밖의 일반 PowerShell에서 프로젝트 루트로 이동한 뒤 아래를 순서대로 실행한다. 권한·인증·승인 오류가 발생하면 기록을 확인하고 해당 환경 문제를 해결한다. 우회 옵션이나 환경 변수 제거로 진행하지 않는다.
+
+```powershell
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+python --version
+codex --version
+Get-Date -Format o
+$requestText = '파일을 변경하지 말고 AgentTrace 연결 확인이라는 문장으로 답해 주세요.'
+$runJson = python -X utf8 agenttrace.py run $requestText
+if ($LASTEXITCODE -ne 0) { throw '실제 실행 실패: 작업 ID의 task.json 및 stderr.log를 확인하세요.' }
+$runRecord = ($runJson -join "`n") | ConvertFrom-Json
+$taskId = $runRecord.task_id
+if (-not $taskId) { throw '작업 ID 누락' }
+
+# run 프로세스 종료 후 새 Python 프로세스로 조회
+$showJson = python -X utf8 agenttrace.py show $taskId
+if ($LASTEXITCODE -ne 0) { throw '재조회 실패' }
+$showRecord = ($showJson -join "`n") | ConvertFrom-Json
+$stored = Get-Content -LiteralPath "data/tasks/$taskId/task.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+$events = @(Get-Content -LiteralPath "data/tasks/$taskId/events.jsonl" -Encoding UTF8 | ForEach-Object { $_ | ConvertFrom-Json })
+[void][guid]::Parse($taskId)
+if ($stored.task_id -ne $taskId -or $stored.user_request -cne $requestText) { throw '작업 또는 요청 불일치' }
+if ($stored.status -ne 'succeeded' -or $stored.exit_code -ne 0 -or $null -ne $stored.error) { throw '성공 조건 불충족' }
+if (-not $stored.codex_session_id -or @($stored.ai_responses).Count -eq 0) { throw '필수 데이터 누락' }
+for ($index = 0; $index -lt $events.Count; $index++) {
+    if ($events[$index].task_id -ne $taskId -or $events[$index].sequence -ne ($index + 1)) { throw '이벤트 연결 또는 순서 오류' }
+    if ($null -ne $events[$index].parse_error) { throw '이벤트 파싱 오류' }
+}
+$sessionEvents = @($events | Where-Object { $_.event.type -eq 'thread.started' })
+if ($sessionEvents.Count -eq 0 -or $sessionEvents[0].event.thread_id -ne $stored.codex_session_id) { throw '세션 불일치' }
+$responseEvents = @($events | Where-Object { $_.event.type -eq 'item.completed' -and $_.event.item.type -eq 'agent_message' })
+if ($responseEvents.Count -ne @($stored.ai_responses).Count) { throw '응답 개수 불일치' }
+for ($index = 0; $index -lt $responseEvents.Count; $index++) {
+    if ($responseEvents[$index].event.item.text -cne $stored.ai_responses[$index]) { throw '응답 불일치' }
+}
+if (@($events | Where-Object { $_.event.type -eq 'turn.completed' }).Count -eq 0) { throw '완료 이벤트 누락' }
+if (($stored | ConvertTo-Json -Depth 30 -Compress) -cne ($showRecord | ConvertTo-Json -Depth 30 -Compress)) { throw '재조회 내용 불일치' }
+Write-Output "실제 실행·저장·별도 프로세스 조회 검증 통과: $taskId"
+```
+
+이 출력은 수행한 검증 결과이며 마일스톤 완료 선언이나 Git 커밋을 자동으로 수행하지 않는다. 요청·응답 원본을 공유 문서에 복사하지 말고 실행 일시, 버전, 작업 ID 및 검증 결과만 정리한다. 다른 터미널에서 조회하려면 표시된 UUID로 `show`를 다시 실행할 수 있다.
 
 ## 문서
 
-- [개발 지침 및 작업 제약](AGENTS.md)
+- [개발 지침](AGENTS.md)
 - [첫 마일스톤 요구사항 및 검증 기준](docs/milestone1.md)
-- [주요 설계 결정과 근거](docs/decisions.md)
+- [설계 결정과 이벤트 스키마 근거](docs/decisions.md)
+- [검증 기록](docs/validation.md)
