@@ -79,7 +79,22 @@ Phase 0 사용자 승인 기준선이다. `사용자 확정`은 지정된 방향
 - F-OPEN-06: 저장 기반 자동화 테스트와 실제 두 작업의 synced·조회·동일 프로젝트 연결이 확인되었다. 후속 모델·백업/복원·전체 이관 성능은 검증 완료가 아니다.
 - 한글 파일의 기본 Get-Content 출력 문제는 UTF8 지정으로 정상 표시되고 기대 문자열 비교도 True였다. 제품 설계를 바꾸지 않고 검증 절차에 `-Encoding UTF8`를 명시한다.
 
-현재는 Phase 1 완료 승인 대기다. 이번 문서 갱신은 새 실행·독립 Inspection·커밋·Phase 2 착수를 수행한 기록이 아니다.
+위 기록 당시에는 Phase 1 완료 승인 대기였다. 이후 사용자 승인 및 `b5d363b` 기준선 확립이 완료되었다. Phase 2 구현은 아래 결정을 추가하며 기존 검증 결과를 새 실행의 증거로 사용하지 않는다.
+
+## Phase 2 구현 결정 (사용자 검증 반영·최종 승인 및 커밋 대기)
+
+아래 기본 설계 결정은 유지한다. 사용자 재검증은 기존 57개·Phase 2 33개 개별 결과 모두 ok이며 관측된 실패·오류는 없다. Phase 2 사본의 마지막 OK 문구 누락 한계를 기록한다. 실제 read-only·workspace-write 정상 실행, 코딩 실패(exit=1·turn.completed 없음) 중 파일 변경 발생 및 Git complete/synced, 새 PowerShell 재조회를 확인했다. 코딩 실패와 추적 성공을 별도 판정하는 설계의 실제 근거다.
+
+Rework 결정: check-ignore는 literal pathspec magic을 지원하지 않으므로 이 명령에 한해 pathspec 환경변수를 제거하고 NUL stdin을 유지했다. 실패 명령·종료 코드·stderr 참조를 강화하고 회귀 1개를 추가했다. 사용자 Follow-up에서 관련 회귀 및 실제 실행의 수정 효과를 확인했으나 독립 Inspection 판정은 아니다. 자세한 최초 실패·진단·재검증은 [검증 기록](phase2_validation.md)에 보존한다.
+
+F-OPEN-05의 한도·rename·binary·생략·실패 정책 및 F-OPEN-06의 migration/rollback은 자동화 범위에서 확인했고 실제 저장·재조회는 사용자 실행으로 확인했다. 실제 개인 DB 복구·junction/submodule 경계·전체 성능/동시성·sandbox/후손 종료까지 검증된 것은 아니다. 전체 소스·Git 이력 민감정보 검사와 독립 Inspection도 남아 있다. 아래의 테스트 미실행 표현은 구현 당시 이력이다.
+
+- 기존 F-REQ-04 설계대로 HEAD/index/working tree를 별도로 보존한다. 실행 후 Git diff 하나만 저장하는 대안은 기존 dirty 변경과 추가 차이를 구분하지 못하므로 채택하지 않았다. 제한 내 clean 추적 파일도 사본을 확보해 나중에 변경되는 파일의 baseline을 보존한다. 대규모 저장소에서는 비용이 증가하고 제한에 따라 partial이 될 수 있다.
+- rename은 Git의 힌트로 남기고 경로별 삭제/추가 레코드를 보존한다. 독자적인 유사도 추정이나 작성자 추론은 하지 않는다. HEAD 이동·수집 중 변화·비교 불가는 ambiguous다.
+- F-OPEN-05의 구현 기본값은 파일 256 KiB, capture payload 16 MiB, 1,000경로, 명령 출력 각 4 MiB/10초, interval diff 1 MiB다. UTF-8 사본 외 binary는 hash, 링크/서브모듈 내부는 제외, 비밀/ignored 본문은 추적 여부와 무관하게 제외한다. 이 수치는 구현 기본값이며 적합성·Windows 실제 경계 검증은 남아 있다. 적용 범위와 순간 임시 디스크 초과 가능성은 [정책](phase2_validation.md)에 공개한다. 요구사항/우선순위는 변경하지 않는다.
+- DB는 별도 DB 파일로 분리하지 않고 v2 additive migration을 사용한다. v1 read-only를 유지하고 다음 쓰기 전에 backup API로 백업한다. 기존 행·파일 강제 변환은 하지 않는다. DDL 실패 롤백과 백업 읽기 테스트를 작성했으나 아직 실행하지 않았다. 데이터 손실 위험 때문에 실패 시 자동 덮어쓰기 복원은 하지 않는다.
+- Git 파일·색인 실패는 코딩 결과와 분리한다. stdout/종료 코드의 기존 코딩 계약을 유지하며 CLI stderr와 changes 상태로 불완전을 알린다. legacy 과거 Git 정보는 unavailable이다. sync는 보존 원본만 색인한다.
+- F-OPEN-04/06의 전체 후손 종료·실제 개인 DB 복구, F-OPEN-05의 실제 junction/submodule·성능·동시 수정 경계는 미검증이다. INS-03은 Deferred로 유지한다. Analysis·웹·사용자 검토를 앞당겨 구현하지 않는다.
 
 현재 가장 큰 구현 위험은 Windows 실행 모드·프로세스 트리, Git 변경 귀속, 분석의 근거 조작/누락, 파일·DB 부분 실패, localhost API 오용이다. 각각 F-VAL-03/11, F-VAL-04, F-VAL-06/07, F-VAL-05, F-SEC-03에서 검증한다.
 

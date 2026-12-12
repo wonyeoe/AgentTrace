@@ -10,9 +10,9 @@ Phase 0 사용자 승인 기준선이다. 기준선 확립 시점의 기능 구�
 
 Phase 0 기준선 `c98d1e0` 이후 Phase 1 구현·SQLite 연결 누수 수정을 진행했다. 사용자 직접 검증은 기존 24/24(2.228초), 신규 33/33(12.319초), 총 57/57 통과이며 WinError 32·unclosed database 경고는 재발하지 않았다. 별도 실제 read-only·workspace-write 실행·재조회와 지정 기존 파일 해시 보존도 확인되었다. 증거는 [validation.md](validation.md)에 기록한다.
 
-현재는 Phase 1 완료 승인 대기다. 이번 승인을 위한 판정은 F-REQ-01, F-REQ-02의 CLI, F-REQ-03의 두 모드 정상 경로, F-REQ-05의 저장 기반 범위에 한정한다. 아래 단계별 계획의 최종 요구사항 전체 충족과 구분한다. 전체 sandbox 권한 경계·INS-03 후손 종료, F-REQ-05의 후속 모델은 남아 있다. 이 한계를 포함한 사용자 완료 승인 전에는 Phase 2를 시작하지 않는다.
+Phase 1은 사용자 승인 및 기준선 `b5d363b` 확립 완료다. 판정 범위는 F-REQ-01, F-REQ-02의 CLI, F-REQ-03의 두 모드 정상 경로, F-REQ-05의 저장 기반으로 유지한다. 전체 sandbox 권한 경계·INS-03 후손 종료, F-REQ-05의 후속 모델은 남아 있다.
 
-이번 갱신에서는 제품·테스트를 수정하거나 검증을 재실행하지 않았다. 구현 결과는 미커밋이며 권장 커밋 메시지는 `feat: add phase 1 core services and SQLite persistence`다. 이 제안은 커밋·push 권한이나 Phase 2 착수를 뜻하지 않는다.
+현재 Phase 2는 Rework 후 사용자 검증 결과 반영 완료, **최종 승인 및 커밋 대기**다. 기존 57개·Phase 2 33개 개별 결과 모두 ok(마지막 Phase 2 OK 문구 누락 한계 포함), 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 추적·저장 성공과 새 PowerShell 재조회를 확인했다. 원인 수정 및 사용자 Follow-up은 [Phase 2 기록](phase2_validation.md)을 따른다. 독립 Inspection과 전체 소스·Git 이력 민감정보 검사는 미수행이다. 이번에는 문서만 갱신하며 최종 승인·커밋을 대신하거나 Phase 3에 착수하지 않는다.
 
 ## 단계 의존 관계
 

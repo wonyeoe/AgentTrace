@@ -145,6 +145,14 @@ data/
 
 ## Git 관측과 변경 귀속
 
+### Phase 2 구현 연결 (사용자 검증 반영·최종 승인 및 커밋 대기)
+
+`TaskService`가 기존 실행 잠금 안에서 프로젝트 재검증 다음에 `git_tracking.Collector.capture(before)`를 호출한다. before 핵심 실패는 코딩 시작을 차단한다. runner 종료 후 직접 프로세스 종료를 확인한 경우 실패한 코딩 작업도 after를 수집하고 `compare`가 관측 차이를 만든다. after 실패·DB Git 색인 실패는 코딩 결과와 별개다. 기존 raw task 7필드는 변경하지 않는다. `TaskService.changes`와 CLI `changes`는 저장 파일만 조회하며 재수집하지 않는다. raw staged/unstaged diff는 파일 참조, 구간 diff는 JSON 텍스트로 제공한다.
+
+SQLite v2는 기존 테이블을 그대로 두고 `git_observations(task_id, report_json)`, `git_captures(capture_id, task_id, phase, status, record_json)`, `file_changes(change_id, task_id, path, record_json)`를 추가한다. JSON에는 HEAD/branch·원본 상대 경로·hash·상태·전후 각 layer·귀속 제한을 보존한다. v1은 읽기 호환, 쓰기 시 SQLite backup API 백업 후 transactional DDL로 확장한다. schema 실패는 롤백하며 자동 복원/삭제는 하지 않는다. Git 색인은 코딩 색인과 별도 트랜잭션이고, 파일과 DB 비교 후 명시적 sync로 누락만 복구한다. 이 모델은 Decision/Evidence·검토 구현 완료를 의미하지 않는다.
+
+수치 한도, 제외 파일, UTF-8/binary, rename/submodule/junction, 저장 한도의 적용 범위 및 비원자적 관측 한계는 [Phase 2 정책](phase2_validation.md#관측-정책)에 명시한다. 사용자 자동화 개별 90개 ok, 실제 두 모드 정상 실행·코딩 실패 후 추적·저장 재조회 결과를 같은 문서에 기록한다. Phase 2 최종 OK 문구 누락과 실제 junction/submodule·동시 변경 완전 탐지 등의 한계는 유지한다. 설계 계약·후속 단계 모델은 변경하지 않는다.
+
 명령은 인자 목록으로 실행한다. 상태 수집은 기계 판독 가능한 NUL 구분 출력을 사용한다는 설계이며 정확한 인자 지원은 Phase 2에서 검증한다. diff는 외부 diff 프로그램·textconv 실행을 끄고, 선택 경로는 옵션과 분리한다. Git 설정을 수정하거나 hooks·서브모듈 명령을 실행하지 않는다.
 
 1. 실행 전 HEAD OID(커밋 없는 저장소는 NULL), branch/detached 상태, index와 working tree 상태, 미추적 파일 목록을 저장한다.

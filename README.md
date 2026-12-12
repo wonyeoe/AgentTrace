@@ -2,9 +2,22 @@
 
 AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI 작업 기록, 기술적 의사결정, 근거 및 코드 변경 이력을 연결하여 추적성을 제공하는 소프트웨어다.
 
-현재 최종 개발 Phase 1은 **사용자 검증 결과 반영 완료·완료 승인 대기** 상태다. 사용자가 기존 24/24(2.228초)·신규 33/33(12.319초), 총 57개 자동화 테스트 통과와 SQLite 정리 오류·경고 재발 없음을 확인했다. 이 모의·로컬 통합 검증과 별도로 한글·공백 포함 외부 Git 프로젝트에서 실제 read-only·workspace-write 실행, SQLite synced 및 재조회, 기존 README.txt 해시 보존을 확인했다. [Phase 1 검증 기록·사용법·실제 검증 절차](docs/final/validation.md)에 증거와 범위를 기록한다.
+Phase 1은 사용자 승인 및 기준선 커밋 `b5d363b`가 완료되었다. 사용자가 기존 24/24(2.228초)·신규 33/33(12.319초), 총 57개 자동화 테스트 통과와 SQLite 정리 오류·경고 재발 없음을 확인했다. 이 모의·로컬 통합 검증과 별도로 한글·공백 포함 외부 Git 프로젝트에서 실제 read-only·workspace-write 실행, SQLite synced 및 재조회, 기존 README.txt 해시 보존을 확인했다. [Phase 1 검증 기록](docs/final/validation.md)에 증거와 범위를 보존한다.
 
-전체 sandbox 권한 경계·전체 후손 종료는 미검증이며 INS-03은 Deferred다. F-REQ-05는 저장 기반 범위만 검증 완료다. 한글 파일은 검증 절차의 `Get-Content -Encoding UTF8`로 확인하며 이번 인코딩 표시 문제에 제품 코드 수정은 필요하지 않았다. Phase 0 기준선은 `c98d1e0`, Phase 1 변경은 미커밋 상태이고 Phase 2는 시작하지 않았다. 아래 첫 마일스톤 설명과 검증 결과는 당시 이력으로 보존한다.
+현재 **Phase 2 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기** 상태다. 사용자가 총 90개 개별 테스트 결과 ok를 확인했으며 Phase 2 사본의 마지막 OK 문구는 누락되어 개별 결과 기준으로 기록한다. 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 변경 추적 및 새 PowerShell 재조회도 확인했다. `python agenttrace.py changes <작업-ID>`로 기존 변경·구간 차이·diff·누락 사유·독립 저장 상태를 조회한다. 기존 run/show/sync 계약은 유지하며 과거 미수집 작업의 Git 변경은 unavailable이다. v1 DB는 다음 쓰기 시 백업 후 v2로 확장하고 읽기만으로는 변환하지 않는다.
+
+[Phase 2 검증 기록·정책·절차](docs/final/phase2_validation.md)에 사용자 실측과 Rework·Follow-up을 기록한다. 이번 문서 갱신에서 에이전트는 테스트·실제 Codex를 재실행하지 않았다. 관측 차이는 AI 작성 증거가 아니며 바이너리·용량 제한·제외 파일은 불완전 수집으로 표시한다. 기본 `data/`와 `.agenttrace-test/`는 Git 제외 대상이다. 임의 `--data-dir`을 저장소 안에 지정하면 해당 경로도 별도로 제외해야 한다. 전체 소스·Git 이력 민감정보 검사 및 독립 Inspection은 미수행이다. 민감한 diff·DB·로그를 공개하지 않는다.
+
+Windows PowerShell에서 한글 출력이 깨지면 현재 세션의 UTF-8 출력 설정 후 다시 조회한다. 사용자 검증에서는 이 설정으로 표시 문제가 해소되었고 원본 task.json 및 SQLite 조회 데이터는 정상이었다.
+
+```powershell
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$OutputEncoding = [Console]::OutputEncoding
+```
+
+파일 직접 확인에는 `Get-Content -Encoding UTF8`을 사용한다. 표시 문제를 이유로 원본 실행 기록을 변환하거나 덮어쓰지 않는다.
+
+전체 sandbox 권한 경계·전체 후손 종료는 미검증이며 INS-03은 Deferred다. F-REQ-05 전체 완료는 아니다. 한글 파일은 `Get-Content -Encoding UTF8`로 확인한다. 아래 첫 마일스톤 설명과 검증 결과는 당시 이력으로 보존한다.
 
 6주 개발 계획의 첫 마일스톤은 구현, 검증, 독립 Inspection, Rework 및 Follow-up을 완료했다. 기존 완료 기준 4개를 충족했으며, 사용자는 INS-03을 후속 검증 항목으로 남기고 첫 마일스톤의 개발 및 Inspection을 종료하기로 결정했다. 이는 AgentTrace 전체 프로젝트의 완료를 의미하지 않는다.
 

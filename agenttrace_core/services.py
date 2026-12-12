@@ -13,6 +13,7 @@ from .execution import run_task as collect_task, validate_mode
 from .paths import DATA, ROOT
 from .projects import recheck_project, validate_project
 from .records import artifact_hashes, load_task, save_json, validate_task_id
+from .git_tracking import Collector, compare, read_report, write_report
 
 
 class TaskService:
@@ -67,7 +68,7 @@ class TaskService:
 
     def _run_locked(self, database, request, project_path, mode, allow_write,
                     executable, key, request_hash, on_created, command):
-        context = {"metadata": None, "directory": None, "stopped": False}
+        context = {"metadata": None, "directory": None, "stopped": False, "collector": None, "before": None}
 
         def created(task_id):
             directory = self.tasks / task_id
@@ -89,6 +90,11 @@ class TaskService:
                 database.attach_project(task_id, validated, metadata)
                 save_json(directory / "execution.json", metadata)
                 recheck_project(validated)
+                collector = Collector(validated["canonical_path"], directory / "git", task_id, data=self.data)
+                context["collector"] = collector
+                context["before"] = collector.capture("before")
+                if context["before"]["status"] == "failed":
+                    raise OSError("Git 실행 전 기준 수집 실패: Codex를 시작하지 않습니다.")
             except sqlite3.Error as exc:
                 raise OSError("실행 전 SQLite 저장에 실패하여 Codex를 시작하지 않았습니다.") from exc
 
@@ -104,6 +110,14 @@ class TaskService:
                            on_started=started, on_stopped=stopped)
         metadata = context["metadata"]
         directory = context["directory"]
+        git_report = None
+        if context["collector"]:
+            try:
+                after = context["collector"].capture("after") if context["stopped"] else None
+                git_report = compare(directory / "git", task["task_id"], context["before"], after)
+                write_report(directory / "git", git_report)
+            except (OSError, ValueError, RecursionError):
+                git_report = None
         hashes = artifact_hashes(directory)
         metadata.update(ended_at=now(), direct_process_stopped=context["stopped"],
                         lifecycle="finished" if context["stopped"] else "needs_attention", hashes=hashes)
@@ -114,7 +128,32 @@ class TaskService:
             raise OSError(f"작업 {task['task_id']} SQLite 동기화 미완료. 원본과 코딩 상태는 보존했으며 sync가 필요합니다: {exc}") from exc
         if not context["stopped"]:
             raise BusyError(f"작업 {task['task_id']} 직접 프로세스 종료 미확인. 새 실행을 차단합니다.")
+        if git_report is not None:
+            try:
+                database.save_git(git_report)
+            except (sqlite3.Error, ValueError):
+                pass  # changes의 pending 상태로 표시하며 명시적 sync로 복구
         return task
+
+    def changes(self, task_id):
+        load_task(task_id, self.tasks)
+        report = read_report(self.tasks / task_id / "git", task_id)
+        persistence = "unindexed"
+        if self.db_path.exists():
+            try:
+                with Database(self.db_path, readonly=True) as database:
+                    stored = database.git_report(task_id)
+                if stored is not None and stored != report:
+                    raise RecordConflict("Git 파일과 SQLite가 일치하지 않습니다.")
+                persistence = "synced" if stored is not None else "pending" if "captures" in report else "unindexed"
+            except sqlite3.Error:
+                persistence = "unavailable"
+        return dict(report, persistence_status=persistence)
+
+    def _sync_git(self, database, task_id):
+        report = read_report(self.tasks / task_id / "git", task_id)
+        if "captures" in report:
+            database.save_git(report)
 
     def show(self, task_id):
         task = load_task(task_id, self.tasks)
@@ -152,6 +191,7 @@ class TaskService:
                     if row and row["persistence_status"] == "synced":
                         if row["hashes_json"] != encode(hashes) or row["task_json"] != encode(task):
                             raise RecordConflict("확정된 색인과 원본이 다릅니다. 덮어쓰지 않습니다.")
+                        self._sync_git(database, task_id)
                         return self.show(task_id)
                     metadata_path = directory / "execution.json"
                     if metadata_path.exists():
@@ -172,6 +212,7 @@ class TaskService:
                         raise RecordConflict("실행 메타데이터가 없어 복구하지 않습니다.")
                     else:
                         database.index_legacy(task, hashes, directory)
+                    self._sync_git(database, task_id)
             except sqlite3.Error as exc:
                 raise OSError("SQLite 색인 실패. 원본 기록은 변경하지 않았습니다.") from exc
         return self.show(task_id)

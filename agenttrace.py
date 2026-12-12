@@ -48,6 +48,9 @@ def main(argv=None):
     sync = commands.add_parser("sync", help="지정 작업만 명시적으로 색인·동기화 (원본 변경 없음)")
     sync.add_argument("task_id")
     sync.add_argument("--data-dir", type=Path, default=DATA)
+    changes = commands.add_parser("changes", help="저장된 Git 전후 관측·diff 조회 (재수집 없음)")
+    changes.add_argument("task_id")
+    changes.add_argument("--data-dir", type=Path, default=DATA)
     args = parser.parse_args(argv)
     try:
         service = TaskService(args.data_dir, runner=run_task)
@@ -57,6 +60,15 @@ def main(argv=None):
                                executable=args.codex_executable, idempotency_key=args.idempotency_key,
                                on_created=lambda value: print(f"작업 ID: {value}", file=sys.stderr, flush=True))
             output = task
+            try:
+                observation = service.changes(task["task_id"])
+                if observation["status"] != "complete" or observation["persistence_status"] != "synced":
+                    print(f"Git 관측: {observation['status']}, 저장: {observation['persistence_status']}. changes로 누락 사유를 확인하세요.", file=sys.stderr)
+            except (OSError, ValueError):
+                print("Git 관측 조회 실패. 코딩 결과와 별도로 changes에서 확인하세요.", file=sys.stderr)
+        elif args.action == "changes":
+            output = service.changes(args.task_id)
+            task = load_task(args.task_id, Path(args.data_dir) / "tasks")
         elif args.action == "sync":
             output = service.sync(args.task_id)
             task = output["task"]
@@ -71,7 +83,7 @@ def main(argv=None):
         if isinstance(output, dict) and output.get("persistence_status") == "pending":
             print("SQLite 동기화 미완료: 원본을 보존하고 종료 여부를 확인한 뒤 sync를 사용하세요.", file=sys.stderr)
         print(json.dumps(output, ensure_ascii=False, indent=2))
-        if args.action in ("show", "sync"):
+        if args.action in ("show", "sync", "changes"):
             return 0
         return 0 if task["status"] == "succeeded" else 130 if task["status"] == "interrupted" else 1
     except (OSError, ValueError, RecursionError, EOFError) as exc:

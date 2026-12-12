@@ -10,20 +10,21 @@ AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI
 
 INS-03의 전체 하위 프로세스 종료 확인은 후속 개발 단계의 검증 항목으로 유지한다. Inspector가 전체 unittest와 실제 Codex 요청을 직접 재실행하지 않았고 원본 로그·기존 기록 전체 해시를 대조하지 않았다는 한계를 보존한다. 모의 테스트 통과는 실제 Codex 실행 검증을 대체하지 않는다. 첫 마일스톤 종료 문서화 기준은 `f8ed5d0`이며 당시의 보고서·요구사항·설계 결정·검증 이력은 보존한다.
 
-사용자는 Phase 0 명세를 최종 개발 기준선으로 승인하고 Phase 1 구현을 요청했다. 기준선 커밋은 `c98d1e0`이다. 현재는 **Phase 1 사용자 검증 결과 반영 완료·완료 승인 대기** 상태다. 사용자가 기존 24/24(2.228초), 신규 33/33(12.319초), 총 57/57 통과와 WinError 32·unclosed database 경고 재발 없음을 확인했다. 별도 실제 read-only·workspace-write 실행 및 조회도 성공했다. 상세 근거는 [Phase 1 검증 기록](docs/final/validation.md)을 따른다. 사용자 완료 승인 전에는 Phase 1 완료를 선언하거나 Phase 2에 착수하지 않는다.
+사용자는 Phase 0 명세(`c98d1e0`) 및 Phase 1 완료를 승인했다. Phase 1 기준선은 `b5d363b`다. 사용자가 기존 24/24(2.228초), 신규 33/33(12.319초), 총 57/57 통과와 WinError 32·unclosed database 경고 재발 없음을 확인했다. 별도 실제 read-only·workspace-write 실행 및 조회도 성공했다. 상세 근거는 [Phase 1 검증 기록](docs/final/validation.md)에 보존한다. 현재는 **Phase 2 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기**다. [Phase 2 기록](docs/final/phase2_validation.md)에 Rework·사용자 Follow-up 및 검증 한계를 구분하며 완료 승인을 대신하지 않는다.
 
-## 현재 Phase 1 작업 범위
+## 현재 Phase 2 작업 범위
 
-현재 요청은 사용자 직접 검증 결과의 문서 반영이다. 제품 코드·테스트 수정, 테스트 재실행·Codex 재호출·커밋·push·Phase 2 착수는 하지 않는다. 실제 실행 기록·인증 정보·개인 절대 경로는 Git에 포함하지 않는다. 테스트 기준 완화·오류 무시·경고 숨김은 금지한다.
+현재 요청은 사용자 직접 검증 결과의 문서 반영 및 Phase 2 종료 준비다. **사용자 최종 승인 및 커밋 대기**로 기록한다. Rework 후 MVP 24개·Phase 1 33개·Phase 2 33개, 총 90개 개별 결과가 모두 ok이며 관측된 실패·오류는 없다. Phase 2 출력 사본의 마지막 OK 문구는 누락되어 개별 결과 기준으로 기록한다. 실제 read-only·workspace-write 정상 실행과 별도 코딩 실패 상황의 추적 성공을 구분한다. 이번에는 제품·테스트 코드 수정, 테스트 재실행, 실제 Codex 호출, 커밋·push·Phase 3 착수를 하지 않는다. 실제 기록·인증 정보·민감한 diff·개인 절대 경로는 Git에 포함하지 않는다.
 
-두 실제 작업은 `direct_process_stopped=true`, `full_tree_verified=false`다. 전체 sandbox 권한 경계는 미검증이며 INS-03은 Deferred다. F-REQ-05는 저장 기반 구현 범위만 검증 완료다. 자동화의 모의 Codex 검증과 사용자 실제 Codex 실행, 해당 결과의 문서 반영을 구분한다.
+사용자 실제 검증에서 `direct_process_stopped=true`, `full_tree_verified=false`다. 전체 sandbox 권한 경계·실제 junction/submodule·동시 변경 완전 탐지, 전체 소스·Git 이력 민감정보 검사 및 독립 Inspection은 미검증/미수행이며 INS-03은 Deferred다. F-REQ-04의 Phase 2 검증 범위와 F-REQ-05의 Git 저장 범위만 확인했다. Decision/Evidence·사용자 검토 등 후속 범위 완료를 주장하지 않는다. 자동화의 모의 Codex와 실제 실행·문서 반영을 구분한다.
 
-- F-REQ-01·02·03과 F-REQ-05의 프로젝트·작업·SQLite 저장 기반을 구현한다. F-REQ-05 전체 완료를 주장하지 않는다.
-- 기존 24개 테스트의 의미를 유지하고 신규 모의·로컬 통합 테스트를 추가한다. 실제 Codex 요청은 실행하지 않으며 사용자용 안전한 PowerShell 검증 절차를 제공한다. 도움말·버전 확인은 실제 요청과 구분한다.
-- Git diff/변경 이력, Analysis 실행, Decision/Evidence, 사용자 검토, 웹/API, 보고서는 구현하지 않는다. INS-03은 Deferred로 유지한다.
+- Phase 1 실행·권한·잠금·원본 계약을 유지한다. Git 수집·DB 저장 상태와 코딩 결과를 분리한다. F-REQ-05 전체 완료를 주장하지 않는다.
+- 기존 57개 및 Phase 2 33개 테스트의 기준을 유지한다. 이번에는 사용자 결과만 반영하고 테스트를 추가·수정·재실행하지 않는다.
+- 수집기는 작업 트리·인덱스를 변경하는 Git 명령을 사용하지 않는다. 기존 변경과 실행 구간 관측 차이를 구분하고 작성자를 단정하지 않는다.
+- Analysis 실행, Decision/Evidence, 사용자 검토, 웹/API, 보고서는 구현하지 않는다. INS-03은 Deferred로 유지한다.
 - 기존 개인 실행 기록은 삭제·덮어쓰기·자동 색인하지 않는다. 테스트는 가상 자료와 별도 테스트 디렉터리를 사용한다.
-- 의존성 추가 설치·권한 상승·정책 변경은 사용자 승인 없이 수행하지 않는다. 이번에 승인된 Phase 0 문서 기준선 커밋 외에는 커밋·push하지 않는다.
-- 실제 구현·테스트·미검증 사항은 `docs/final/validation.md`에 기록한다. 아래 Phase 0 제한은 과거 단계의 범위이며 현재는 이 절과 최신 사용자 요청을 따른다.
+- 의존성 추가 설치·권한 상승·정책 변경은 사용자 승인 없이 수행하지 않는다. 이번 작업에서는 커밋·push하지 않는다.
+- 구현·미검증 사항과 절차는 `docs/final/phase2_validation.md`에 기록한다. 아래 Phase 0 제한은 과거 단계의 범위이며 현재는 이 절과 최신 사용자 요청을 따른다.
 
 ## 최종 개발 Phase 0 범위
 

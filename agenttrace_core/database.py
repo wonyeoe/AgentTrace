@@ -4,10 +4,12 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
+import uuid
 
 from .events import reject_constant
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class RecordConflict(ValueError):
@@ -40,11 +42,52 @@ class Database:
             tables = self.connection.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
             if version == 0 and not readonly and not tables:
                 self._initialize()
+                self._git_schema()
+            elif version == 1:
+                if not readonly:
+                    backup = self.path.with_name(self.path.name + ".v1-" + str(uuid.uuid4()) + ".sqlite3")
+                    with closing(sqlite3.connect(backup)) as destination:
+                        self.connection.backup(destination)
+                    self._git_schema()
             elif version != SCHEMA_VERSION:
                 raise ValueError("지원하지 않는 SQLite 스키마 버전입니다. 자동 변환하지 않습니다.")
         except BaseException:
             self.close()
             raise
+
+    def _git_schema(self):
+        """기존 테이블 보존. 실패하면 v1과 이전 DB 백업을 보존한다."""
+        try:
+            self.connection.execute("BEGIN IMMEDIATE")
+            self.connection.execute("CREATE TABLE git_observations (task_id TEXT PRIMARY KEY REFERENCES tasks(task_id), report_json TEXT NOT NULL)")
+            self.connection.execute("CREATE TABLE git_captures (capture_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(task_id), phase TEXT NOT NULL, status TEXT NOT NULL, record_json TEXT NOT NULL)")
+            self.connection.execute("CREATE TABLE file_changes (change_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(task_id), path TEXT NOT NULL, record_json TEXT NOT NULL)")
+            self.connection.execute("PRAGMA user_version=2")
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
+            raise
+
+    def git_report(self, task_id):
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] == 1:
+            return None
+        row = self.connection.execute("SELECT report_json FROM git_observations WHERE task_id=?", (task_id,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def save_git(self, report):
+        existing = self.git_report(report["task_id"])
+        if existing is not None:
+            if existing != report:
+                raise RecordConflict("확정된 Git 관측과 원본이 다릅니다. 덮어쓰지 않습니다.")
+            return
+        with self.connection:
+            self.connection.execute("INSERT INTO git_observations VALUES (?,?)", (report["task_id"], encode(report)))
+            for capture in report.get("captures", []):
+                self.connection.execute("INSERT INTO git_captures VALUES (?,?,?,?,?)", (
+                    capture["capture_id"], report["task_id"], capture["phase"], capture["status"], encode(capture)))
+            for change in report["changes"]:
+                self.connection.execute("INSERT INTO file_changes VALUES (?,?,?,?)", (
+                    change["change_id"], report["task_id"], change["path"], encode(change)))
 
     def _initialize(self):
         # 초기 스키마만 지원한다. 이후 버전은 명시적 migration으로 추가한다.
