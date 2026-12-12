@@ -2,6 +2,10 @@
 
 AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI 작업 기록, 기술적 의사결정, 근거 및 코드 변경 이력을 연결하여 추적성을 제공하는 소프트웨어다.
 
+현재 최종 개발 Phase 1은 **사용자 검증 결과 반영 완료·완료 승인 대기** 상태다. 사용자가 기존 24/24(2.228초)·신규 33/33(12.319초), 총 57개 자동화 테스트 통과와 SQLite 정리 오류·경고 재발 없음을 확인했다. 이 모의·로컬 통합 검증과 별도로 한글·공백 포함 외부 Git 프로젝트에서 실제 read-only·workspace-write 실행, SQLite synced 및 재조회, 기존 README.txt 해시 보존을 확인했다. [Phase 1 검증 기록·사용법·실제 검증 절차](docs/final/validation.md)에 증거와 범위를 기록한다.
+
+전체 sandbox 권한 경계·전체 후손 종료는 미검증이며 INS-03은 Deferred다. F-REQ-05는 저장 기반 범위만 검증 완료다. 한글 파일은 검증 절차의 `Get-Content -Encoding UTF8`로 확인하며 이번 인코딩 표시 문제에 제품 코드 수정은 필요하지 않았다. Phase 0 기준선은 `c98d1e0`, Phase 1 변경은 미커밋 상태이고 Phase 2는 시작하지 않았다. 아래 첫 마일스톤 설명과 검증 결과는 당시 이력으로 보존한다.
+
 6주 개발 계획의 첫 마일스톤은 구현, 검증, 독립 Inspection, Rework 및 Follow-up을 완료했다. 기존 완료 기준 4개를 충족했으며, 사용자는 INS-03을 후속 검증 항목으로 남기고 첫 마일스톤의 개발 및 Inspection을 종료하기로 결정했다. 이는 AgentTrace 전체 프로젝트의 완료를 의미하지 않는다.
 
 [독립 Follow-up 보고서](docs/inspection/followup_report.md)의 최종 판정은 INS-01(Major)·INS-02(Minor) **Resolved**, INS-03(Observation) **Deferred**다. 검토한 Rework 범위 내 신규 결함은 0건이다. 초기 설계는 `0a6e754`, 최초 구현·Inspection 대상은 `f8a8f8d`, Rework·Follow-up 대상은 `a13a064`다.

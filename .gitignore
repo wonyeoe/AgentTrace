@@ -3,6 +3,11 @@
 /logs/
 /runs/
 *.log
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+/.agenttrace-test/
 
 # Python 캐시 및 테스트 도구 산출물
 __pycache__/
