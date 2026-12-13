@@ -1,5 +1,13 @@
 # 최종 개발 단계별 계획
 
+## Phase 3 진행 상태
+
+Phase 2 승인 기준선 `4d02e49` 이후 Phase 3 사용자 검증 결과를 반영하여 **사용자 최종 승인 및 커밋 대기**로 정리했다. 자동화는 Author 140/140(144.602초), 사용자 140/140(183.022초, OK·exit=0)이다. 실제 검증은 사용량 절약을 위해 Phase 2 성공 Task를 재사용하고 Analysis만 1회 실행했으며 새 Coding 호출은 없었다. 분석 정상 동작·근거 부족 처리·원본 불변성·실제 마이그레이션·재조회 범위를 확인했다. [Phase 3 기록](phase3_validation.md)에 최초 계획과 실제 수행 차이 및 증거 범위를 보존한다. 실제 재분석·분석 실패는 이번 실제 환경에서 미수행이다.
+
+Phase 5 Inspection의 후속 항목은 explicit/why=null 의미 일관성, 작업 수행 내용과 기술적 결정의 구분, 명시적 Why 및 복잡한 설계 의사결정 추출 품질이다. 구조/참조 통과로 이 항목을 해결 처리하지 않는다. 이번에는 문서만 갱신하며 제품·테스트 수정, 테스트·Agent 실행, 커밋·push·Phase 4 착수는 하지 않는다.
+
+Human Review/웹은 미구현이며 Phase 4에 착수하지 않는다. 전체 sandbox·후손 종료·실제 의미적 정확성·독립 Inspection 및 전체 민감정보 검사는 남아 있다. 커밋·push는 하지 않는다. 아래 Phase 2 종료 준비 표현은 당시 이력이다.
+
 ## 상태와 운영 원칙
 
 Phase 0 사용자 승인 기준선이다. 기준선 확립 시점의 기능 구현은 첫 마일스톤 상태이며 사용자는 Phase 1 착수를 승인했다. 기준 요구사항은 [requirements.md](requirements.md), 모듈·데이터·API는 [architecture.md](architecture.md), 미확정 항목은 [decisions.md](decisions.md), 검증 기준은 [validation_plan.md](validation_plan.md)를 따른다.
@@ -12,7 +20,7 @@ Phase 0 기준선 `c98d1e0` 이후 Phase 1 구현·SQLite 연결 누수 수정�
 
 Phase 1은 사용자 승인 및 기준선 `b5d363b` 확립 완료다. 판정 범위는 F-REQ-01, F-REQ-02의 CLI, F-REQ-03의 두 모드 정상 경로, F-REQ-05의 저장 기반으로 유지한다. 전체 sandbox 권한 경계·INS-03 후손 종료, F-REQ-05의 후속 모델은 남아 있다.
 
-현재 Phase 2는 Rework 후 사용자 검증 결과 반영 완료, **최종 승인 및 커밋 대기**다. 기존 57개·Phase 2 33개 개별 결과 모두 ok(마지막 Phase 2 OK 문구 누락 한계 포함), 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 추적·저장 성공과 새 PowerShell 재조회를 확인했다. 원인 수정 및 사용자 Follow-up은 [Phase 2 기록](phase2_validation.md)을 따른다. 독립 Inspection과 전체 소스·Git 이력 민감정보 검사는 미수행이다. 이번에는 문서만 갱신하며 최종 승인·커밋을 대신하거나 Phase 3에 착수하지 않는다.
+Phase 2는 Rework 후 사용자 검증·승인 및 기준선 `4d02e49` 확립 완료다. 기존 57개·Phase 2 33개 개별 결과 모두 ok(마지막 Phase 2 OK 문구 누락 한계 포함), 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 추적·저장 성공과 새 PowerShell 재조회를 확인했다. 원인 수정 및 사용자 Follow-up은 [Phase 2 기록](phase2_validation.md)을 따른다. 독립 Inspection과 전체 소스·Git 이력 민감정보 검사는 미수행이다. 이후 승인된 Phase 3 진행 상태는 위 절을 따른다.
 
 ## 단계 의존 관계
 

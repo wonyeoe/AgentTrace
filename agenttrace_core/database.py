@@ -49,7 +49,7 @@ class Database:
                     with closing(sqlite3.connect(backup)) as destination:
                         self.connection.backup(destination)
                     self._git_schema()
-            elif version != SCHEMA_VERSION:
+            elif version not in (SCHEMA_VERSION, 3):
                 raise ValueError("지원하지 않는 SQLite 스키마 버전입니다. 자동 변환하지 않습니다.")
         except BaseException:
             self.close()
@@ -147,9 +147,69 @@ class Database:
         return dict(row) if row else None
 
     def unfinished(self):
-        return [row[0] for row in self.connection.execute(
+        tasks = [row[0] for row in self.connection.execute(
             "SELECT task_id FROM tasks WHERE lifecycle != 'finished'"
         )]
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] == 3:
+            tasks.extend(row[0] for row in self.connection.execute(
+                "SELECT analysis_id FROM analyses WHERE lifecycle != 'finished'"))
+        return tasks
+
+    def enable_analysis_schema(self):
+        """첫 분석 쓰기에만 v2→v3. 기존 코딩 전용 v1→v2 계약은 유지한다."""
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] == 3:
+            return
+        backup = self.path.with_name(self.path.name + ".v2-" + str(uuid.uuid4()) + ".sqlite3")
+        with closing(sqlite3.connect(backup)) as destination:
+            self.connection.backup(destination)
+        try:
+            self.connection.execute("BEGIN IMMEDIATE")
+            self.connection.execute("CREATE TABLE analyses (analysis_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(task_id), lifecycle TEXT NOT NULL, record_json TEXT NOT NULL, hashes_json TEXT NOT NULL, persistence_status TEXT NOT NULL, request_key TEXT UNIQUE, request_hash TEXT NOT NULL)")
+            self.connection.execute("CREATE TABLE decisions (decision_id TEXT PRIMARY KEY, analysis_id TEXT NOT NULL REFERENCES analyses(analysis_id), record_json TEXT NOT NULL)")
+            self.connection.execute("CREATE TABLE evidence_refs (evidence_id TEXT PRIMARY KEY, decision_id TEXT NOT NULL REFERENCES decisions(decision_id), task_id TEXT NOT NULL REFERENCES tasks(task_id), record_json TEXT NOT NULL)")
+            self.connection.execute("CREATE TABLE decision_changes (decision_id TEXT NOT NULL REFERENCES decisions(decision_id), change_id TEXT NOT NULL REFERENCES file_changes(change_id), PRIMARY KEY(decision_id,change_id))")
+            self.connection.execute("PRAGMA user_version=3")
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
+            raise
+
+    def analysis(self, analysis_id=None, *, key=None):
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] != 3:
+            return None
+        field, value = ("request_key", key) if key is not None else ("analysis_id", analysis_id)
+        row = self.connection.execute(f"SELECT * FROM analyses WHERE {field}=?", (value,)).fetchone()
+        return dict(row) if row else None
+
+    def begin_analysis(self, record, hashes):
+        with self.connection:
+            self.connection.execute("INSERT INTO analyses VALUES (?,?,?,?,?,?,?,?)", (
+                record["analysis_id"], record["task_id"], record["lifecycle"], encode(record), encode(hashes),
+                "pending", record["request_key"], record["request_hash"]))
+
+    def finish_analysis(self, record, hashes, result):
+        row = self.analysis(record["analysis_id"])
+        if row is None:
+            raise RecordConflict("분석 시작 색인이 없습니다.")
+        if row["persistence_status"] == "synced":
+            if row["record_json"] != encode(record) or row["hashes_json"] != encode(hashes):
+                raise RecordConflict("확정된 분석 원본과 다릅니다.")
+            return
+        initial = json.loads(row["record_json"])
+        if any(initial[key] != record[key] for key in ("analysis_id", "task_id", "input_hash", "request_key", "request_hash", "retry_of", "schema_version", "prompt_version", "started_at")):
+            raise RecordConflict("분석 시작 메타데이터 불일치")
+        with self.connection:
+            for decision in result.get("decisions", []) if result else []:
+                self.connection.execute("INSERT INTO decisions VALUES (?,?,?)", (decision["decision_id"], record["analysis_id"], encode(decision)))
+                for ref in decision["evidence_refs"]:
+                    self.connection.execute("INSERT INTO evidence_refs VALUES (?,?,?,?)", (ref["evidence_id"], decision["decision_id"], record["task_id"], encode(ref)))
+                for change_id in decision["code_change_refs"]:
+                    change = self.connection.execute("SELECT task_id FROM file_changes WHERE change_id=?", (change_id,)).fetchone()
+                    if change is None or change[0] != record["task_id"]:
+                        raise RecordConflict("다른 작업 또는 미색인 변경 참조")
+                    self.connection.execute("INSERT INTO decision_changes VALUES (?,?)", (decision["decision_id"], change_id))
+            self.connection.execute("UPDATE analyses SET lifecycle=?,record_json=?,hashes_json=?,persistence_status='synced' WHERE analysis_id=?", (
+                record["lifecycle"], encode(record), encode(hashes), record["analysis_id"]))
 
     def begin(self, task, project, metadata, hashes, request_key, request_hash):
         timestamp = now()

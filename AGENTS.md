@@ -10,21 +10,19 @@ AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI
 
 INS-03의 전체 하위 프로세스 종료 확인은 후속 개발 단계의 검증 항목으로 유지한다. Inspector가 전체 unittest와 실제 Codex 요청을 직접 재실행하지 않았고 원본 로그·기존 기록 전체 해시를 대조하지 않았다는 한계를 보존한다. 모의 테스트 통과는 실제 Codex 실행 검증을 대체하지 않는다. 첫 마일스톤 종료 문서화 기준은 `f8ed5d0`이며 당시의 보고서·요구사항·설계 결정·검증 이력은 보존한다.
 
-사용자는 Phase 0 명세(`c98d1e0`) 및 Phase 1 완료를 승인했다. Phase 1 기준선은 `b5d363b`다. 사용자가 기존 24/24(2.228초), 신규 33/33(12.319초), 총 57/57 통과와 WinError 32·unclosed database 경고 재발 없음을 확인했다. 별도 실제 read-only·workspace-write 실행 및 조회도 성공했다. 상세 근거는 [Phase 1 검증 기록](docs/final/validation.md)에 보존한다. 현재는 **Phase 2 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기**다. [Phase 2 기록](docs/final/phase2_validation.md)에 Rework·사용자 Follow-up 및 검증 한계를 구분하며 완료 승인을 대신하지 않는다.
+사용자는 Phase 0 명세(`c98d1e0`) 및 Phase 1 완료를 승인했다. Phase 1 기준선은 `b5d363b`다. 사용자가 기존 24/24(2.228초), 신규 33/33(12.319초), 총 57/57 통과와 WinError 32·unclosed database 경고 재발 없음을 확인했다. 별도 실제 read-only·workspace-write 실행 및 조회도 성공했다. 상세 근거는 [Phase 1 검증 기록](docs/final/validation.md)에 보존한다. Phase 2는 사용자 승인 및 `4d02e49` 기준선 확립 완료다. 현재는 Phase 3 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기다. [Phase 2 기록](docs/final/phase2_validation.md)에 Rework·사용자 Follow-up 및 검증 한계를 구분하며 완료 승인을 대신하지 않는다.
 
-## 현재 Phase 2 작업 범위
+## 현재 Phase 3 작업 범위
 
-현재 요청은 사용자 직접 검증 결과의 문서 반영 및 Phase 2 종료 준비다. **사용자 최종 승인 및 커밋 대기**로 기록한다. Rework 후 MVP 24개·Phase 1 33개·Phase 2 33개, 총 90개 개별 결과가 모두 ok이며 관측된 실패·오류는 없다. Phase 2 출력 사본의 마지막 OK 문구는 누락되어 개별 결과 기준으로 기록한다. 실제 read-only·workspace-write 정상 실행과 별도 코딩 실패 상황의 추적 성공을 구분한다. 이번에는 제품·테스트 코드 수정, 테스트 재실행, 실제 Codex 호출, 커밋·push·Phase 3 착수를 하지 않는다. 실제 기록·인증 정보·민감한 diff·개인 절대 경로는 Git에 포함하지 않는다.
+사용자는 Phase 2를 승인하고 기준선 `4d02e49`를 확립했다. 현재는 **Phase 3 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기**다. Author Codex 자동화 140/140(144.602초)와 사용자 자동화 140/140(183.022초, 최종 OK·exit=0)을 구분한다. 사용자는 사용량 절약을 위해 Phase 2 성공 Task를 재사용하여 새 Coding 호출 없이 실제 read-only Analysis를 1회 수행했다. 구조·참조 검증, 근거 부족 처리, 원본 불변성, v2→v3 마이그레이션·재조회를 확인했다. 상세 근거는 [Phase 3 검증 기록](docs/final/phase3_validation.md)을 따른다. 이번 작업은 사용자 제공 결과의 문서화만 수행하며 제품·테스트 코드 수정과 테스트·Agent 재실행은 하지 않는다.
 
-사용자 실제 검증에서 `direct_process_stopped=true`, `full_tree_verified=false`다. 전체 sandbox 권한 경계·실제 junction/submodule·동시 변경 완전 탐지, 전체 소스·Git 이력 민감정보 검사 및 독립 Inspection은 미검증/미수행이며 INS-03은 Deferred다. F-REQ-04의 Phase 2 검증 범위와 F-REQ-05의 Git 저장 범위만 확인했다. Decision/Evidence·사용자 검토 등 후속 범위 완료를 주장하지 않는다. 자동화의 모의 Codex와 실제 실행·문서 반영을 구분한다.
-
-- Phase 1 실행·권한·잠금·원본 계약을 유지한다. Git 수집·DB 저장 상태와 코딩 결과를 분리한다. F-REQ-05 전체 완료를 주장하지 않는다.
-- 기존 57개 및 Phase 2 33개 테스트의 기준을 유지한다. 이번에는 사용자 결과만 반영하고 테스트를 추가·수정·재실행하지 않는다.
-- 수집기는 작업 트리·인덱스를 변경하는 Git 명령을 사용하지 않는다. 기존 변경과 실행 구간 관측 차이를 구분하고 작성자를 단정하지 않는다.
-- Analysis 실행, Decision/Evidence, 사용자 검토, 웹/API, 보고서는 구현하지 않는다. INS-03은 Deferred로 유지한다.
-- 기존 개인 실행 기록은 삭제·덮어쓰기·자동 색인하지 않는다. 테스트는 가상 자료와 별도 테스트 디렉터리를 사용한다.
-- 의존성 추가 설치·권한 상승·정책 변경은 사용자 승인 없이 수행하지 않는다. 이번 작업에서는 커밋·push하지 않는다.
-- 구현·미검증 사항과 절차는 `docs/final/phase2_validation.md`에 기록한다. 아래 Phase 0 제한은 과거 단계의 범위이며 현재는 이 절과 최신 사용자 요청을 따른다.
+- F-REQ-06·07과 F-REQ-05의 분석 저장 범위만 구현한다. CLI 선별 입력 미리보기·해시 확인·전송 동의 후 별도 read-only 분석을 실행하고 코딩/분석 ID·세션·기록·상태를 분리한다.
+- 기존 실행·권한·잠금·Task/Event/Git 원본 계약을 유지한다. 분석 실패나 재분석으로 코딩 결과·최초 분석을 덮어쓰지 않는다. SQLite 분석 테이블은 최초 분석 쓰기 때 v2 백업 후 v3로 확장한다.
+- 저장 자료는 신뢰할 수 없는 데이터다. 참조/인용의 정합성 검증과 의미적 타당성을 구분하며 모든 결정은 unreviewed/human_review_required다. Phase 4의 승인·수정·반려·웹 UI는 구현하지 않는다.
+- 입력 선택·민감 패턴 제외·용량 제한 및 생략 사유를 명시한다. 실제 실행 기록·DB·diff·개인 절대 경로·인증 값은 Git에 포함하지 않는다. 인증 파일을 직접 읽거나 복사하지 않는다.
+- 모의 테스트와 실제 검증 1회 범위를 구분하고 최종 승인을 대신하지 않는다. 실제 재분석·분석 실패는 미수행이다. 명시적 Why 추출 품질, explicit과 why=null의 의미 일관성, 작업 수행 내용과 기술적 결정의 구분은 Phase 5 Inspection 후속 검토 대상이다. 전체 sandbox·후손 종료·Prompt Injection 완전 방어는 미검증이며 INS-03은 Deferred다. 전체 민감정보 검사·독립 Inspection도 후속 범위다.
+- 의존성 추가 설치·권한 정책 완화는 하지 않는다. 테스트 임시 폴더 접근 제한으로 승인받아 샌드박스 밖에서 수행한 모의 테스트는 제품의 Codex sandbox 설정 변경과 구분한다.
+- 이번 작업에서는 커밋·push·Phase 4 착수를 하지 않는다. 기존 마일스톤·Inspection 원문과 검증 이력을 보존한다. 아래 Phase 0 범위는 과거 단계의 기록이다.
 
 ## 최종 개발 Phase 0 범위
 

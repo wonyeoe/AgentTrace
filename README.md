@@ -4,7 +4,7 @@ AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI
 
 Phase 1은 사용자 승인 및 기준선 커밋 `b5d363b`가 완료되었다. 사용자가 기존 24/24(2.228초)·신규 33/33(12.319초), 총 57개 자동화 테스트 통과와 SQLite 정리 오류·경고 재발 없음을 확인했다. 이 모의·로컬 통합 검증과 별도로 한글·공백 포함 외부 Git 프로젝트에서 실제 read-only·workspace-write 실행, SQLite synced 및 재조회, 기존 README.txt 해시 보존을 확인했다. [Phase 1 검증 기록](docs/final/validation.md)에 증거와 범위를 보존한다.
 
-현재 **Phase 2 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기** 상태다. 사용자가 총 90개 개별 테스트 결과 ok를 확인했으며 Phase 2 사본의 마지막 OK 문구는 누락되어 개별 결과 기준으로 기록한다. 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 변경 추적 및 새 PowerShell 재조회도 확인했다. `python agenttrace.py changes <작업-ID>`로 기존 변경·구간 차이·diff·누락 사유·독립 저장 상태를 조회한다. 기존 run/show/sync 계약은 유지하며 과거 미수집 작업의 Git 변경은 unavailable이다. v1 DB는 다음 쓰기 시 백업 후 v2로 확장하고 읽기만으로는 변환하지 않는다.
+Phase 2는 사용자 승인 및 기준선 `4d02e49` 확립 완료다. 사용자가 총 90개 개별 테스트 결과 ok를 확인했으며 Phase 2 사본의 마지막 OK 문구는 누락되어 개별 결과 기준으로 기록한다. 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 변경 추적 및 새 PowerShell 재조회도 확인했다. `python agenttrace.py changes <작업-ID>`로 기존 변경·구간 차이·diff·누락 사유·독립 저장 상태를 조회한다. 기존 run/show/sync 계약은 유지하며 과거 미수집 작업의 Git 변경은 unavailable이다. v1 DB는 다음 쓰기 시 백업 후 v2로 확장하고 읽기만으로는 변환하지 않는다.
 
 [Phase 2 검증 기록·정책·절차](docs/final/phase2_validation.md)에 사용자 실측과 Rework·Follow-up을 기록한다. 이번 문서 갱신에서 에이전트는 테스트·실제 Codex를 재실행하지 않았다. 관측 차이는 AI 작성 증거가 아니며 바이너리·용량 제한·제외 파일은 불완전 수집으로 표시한다. 기본 `data/`와 `.agenttrace-test/`는 Git 제외 대상이다. 임의 `--data-dir`을 저장소 안에 지정하면 해당 경로도 별도로 제외해야 한다. 전체 소스·Git 이력 민감정보 검사 및 독립 Inspection은 미수행이다. 민감한 diff·DB·로그를 공개하지 않는다.
 
@@ -24,6 +24,22 @@ $OutputEncoding = [Console]::OutputEncoding
 [독립 Follow-up 보고서](docs/inspection/followup_report.md)의 최종 판정은 INS-01(Major)·INS-02(Minor) **Resolved**, INS-03(Observation) **Deferred**다. 검토한 Rework 범위 내 신규 결함은 0건이다. 초기 설계는 `0a6e754`, 최초 구현·Inspection 대상은 `f8a8f8d`, Rework·Follow-up 대상은 `a13a064`다.
 
 초기 단위 테스트 20개 통과와 Rework 이후 24개 통과(Author 2.300초, 사용자 2.415초), 사용자 실제 Codex 실행·종료 후 재조회 결과를 [검증 기록](docs/validation.md)에 보존한다. Inspector는 전체 unittest와 실제 Codex 요청을 직접 재실행하지 않았다. 전체 하위 프로세스 종료 미확인, 원본 로그 및 기존 작업 파일 전체 내용·해시 미대조 등의 한계도 유지한다.
+
+## Phase 3 분석 사용법
+
+Phase 2는 승인 및 `4d02e49` 기준선 확립 완료다. Phase 3는 **사용자 최종 승인 및 커밋 대기**다. 자동화는 Author 140/140(144.602초), 사용자 140/140(183.022초, 최종 OK·exit=0)이며 회귀 결함은 발견되지 않았다. 사용자는 Phase 2 성공 Task를 재사용해 새 Coding 호출 없이 실제 Analysis 1회를 수행했다. 별도 read-only 세션, 구조·참조 검증·저장·재조회를 확인했고 Decision 4개·Evidence 8개·변경 관계 3개가 저장되었다. 모든 Decision은 why=null, insufficient, unreviewed다. 이는 명시적 이유 부족 처리 확인이며 의미적 타당성이나 Why 추출 품질 보장이 아니다. 원본·프로젝트·Git index 불변 및 실제 v2→v3 기존 35개 레코드 보존을 확인했다. 상세 증거와 후속 검토는 [Phase 3 기록](docs/final/phase3_validation.md)을 따른다. 실제 재분석·분석 실패 시나리오는 미수행이고 explicit/why=null의 의미 일관성과 복잡한 의사결정 추출 품질은 Phase 5 Inspection 검토 대상이다.
+
+```powershell
+python -X utf8 agenttrace.py analyze <Task-ID> --preview
+python -X utf8 agenttrace.py analyze <Task-ID> --allow-analysis --input-hash <확인한-input_hash>
+python -X utf8 agenttrace.py analysis <Analysis-ID>
+python -X utf8 agenttrace.py analyses <Task-ID>
+python -X utf8 agenttrace.py analysis-sync <Analysis-ID>
+```
+
+선별 입력을 직접 확인한 뒤 전송에 동의한다. --event/--change로 범위를 좁힐 수 있으며 사용자 요청은 --include-request를 명시할 때만 포함한다. 사용자 지정 데이터 위치는 모든 명령에 동일 --data-dir을 전달한다. 별도 read-only Codex 세션을 사용하고 원본 코딩 상태는 바꾸지 않는다. 분석 원본은 data/analyses에, 선택 입력 작업 폴더는 시스템 임시 영역에 비공개 보존한다. 최초 분석 쓰기는 SQLite v2 백업 후 v3로 확장하며 조회만으로는 변환하지 않는다.
+
+모든 Decision은 미검토이며 참조 검증이 의미적 진실성을 보장하지 않는다. 잘못된 구조/인용/참조는 실패, 자료 부족은 별도 라벨로 표시한다. Human Review/웹은 미구현이다. [분석 정책·정확한 명령·실제 가상 프로젝트 검증 절차](docs/final/phase3_validation.md)를 확인한다. 아래 Phase 2 검증 내용은 해당 기준선의 이력이다.
 
 ## 범위와 완료 기준
 

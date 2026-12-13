@@ -6,6 +6,16 @@ Phase 0 사용자 승인 기준선이다. 아래 모듈·테이블·API는 기�
 
 현재 `agenttrace.py`의 실행 파일 탐색, UUID, 행 파싱·직렬화, EventState, 파일 저장·조회, 프로세스 종료, CLI를 분리하되 기존 CLI와 테스트 호출면을 유지한다. 소스 이동만으로 기존 테스트의 patch 대상이 무효화되는 문제도 회귀 검증 대상이다.
 
+## Phase 3 구현 연결
+
+`analysis.AnalysisService`가 CLI와 향후 웹의 공통 분석 서비스다. prepare → 선별 입력 미리보기/해시/동의 → 공통 ExecutionLock → 종료 확인·입력 재검증 → SQLite v3 준비 → 독립 runner → evidence 검증 → 원본과 검증 결과/DB 분리 저장 순서다. 입력은 agent_message text와 저장된 Change의 interval_diff/명시된 요약 투영으로 제한하며 요청 포함은 선택 사항이다. 다른 Task·생략된 출처를 근거로 수용하지 않는다.
+
+기존 execution.run_task의 정책·이벤트 계약은 runtime adapter로 재사용한다. Coding Task 폴더 대신 analyses/<analysis_id>에 runner.json/events.jsonl/stderr.log/output.txt/analysis.json을 쓰고, 시스템 임시 영역의 새 cwd에는 input.json/output.schema.json만 둔다. 별도 read-only exec에 --output-schema를 전달하며 --skip-git-repo-check는 Git 없는 선별 작업 폴더를 위한 옵션이다. 인증/승인/sandbox를 완화하지 않는다.
+
+SQLite는 코딩 전용 v1→v2 계약을 유지하고 첫 분석 쓰기에서 v2 백업 후 v3 DDL 트랜잭션을 적용한다. analyses, decisions, evidence_refs, decision_changes를 추가하며 기존 테이블 행은 보존한다. 데이터 모델 필드·한도·입력 provenance·공통 잠금·명시적 analysis-sync/원본 이벤트 재검증은 [Phase 3 기록](phase3_validation.md)에 명시한다. 분석 미완료 행도 Database.unfinished에서 코딩/분석 새 실행을 막는다.
+
+구조/참조 검증과 의미 검토를 분리한다. validation passed와 evidence insufficient/unverifiable는 공존할 수 있으며 모든 Decision은 unreviewed다. 영속 UUID는 서비스가 발급하고 모델 local_id는 관계·중복 검사에만 사용한다. 사용자는 Phase 2 Task 재사용 분석 1회에서 별도 read-only 세션, 구조·참조 검증, 원본 불변, 실제 v2→v3 기존 데이터 보존 및 새 PowerShell 재조회를 확인했다. Phase 3는 최종 승인 및 커밋 대기다. 모든 실제 Decision의 why=null·insufficient는 명시 이유 부족 처리 사례이며 의미적 타당성 증명이 아니다. 실제 결과의 rationale_kind=explicit과 why=null 동시 발생 및 작업 수행 내용에 가까운 Decision은 Phase 5 Inspection의 의미 일관성·추출 품질 검토 대상이다. 이번에 스키마를 변경하거나 해결 처리하지 않는다. 실제 재분석·분석 실패는 미수행이고 전체 sandbox·후손 종료·Prompt Injection 완전 방어는 미검증이다. Human Review 동작과 웹 API는 Phase 4 범위를 유지한다.
+
 ## 구성과 모듈 책임
 
 ```mermaid
@@ -145,7 +155,7 @@ data/
 
 ## Git 관측과 변경 귀속
 
-### Phase 2 구현 연결 (사용자 검증 반영·최종 승인 및 커밋 대기)
+### Phase 2 구현 연결 (승인·기준선 4d02e49)
 
 `TaskService`가 기존 실행 잠금 안에서 프로젝트 재검증 다음에 `git_tracking.Collector.capture(before)`를 호출한다. before 핵심 실패는 코딩 시작을 차단한다. runner 종료 후 직접 프로세스 종료를 확인한 경우 실패한 코딩 작업도 after를 수집하고 `compare`가 관측 차이를 만든다. after 실패·DB Git 색인 실패는 코딩 결과와 별개다. 기존 raw task 7필드는 변경하지 않는다. `TaskService.changes`와 CLI `changes`는 저장 파일만 조회하며 재수집하지 않는다. raw staged/unstaged diff는 파일 참조, 구간 diff는 JSON 텍스트로 제공한다.
 
@@ -173,7 +183,7 @@ SQLite v2는 기존 테이블을 그대로 두고 `git_observations(task_id, rep
 2. 작업 요청·응답, 선택한 이벤트, Git 관측을 입력 manifest로 고정한다. 각 항목에 task_id, source ID, 위치, 해시, 생략·마스킹 여부를 포함한다. 실제 전달한 입력을 비공개로 보존한다.
 3. 입력 선별·민감정보 경고를 보여준 뒤 기존 Codex 인증을 이용해 별도 세션을 read-only로 실행한다. 원래 프로젝트 대신 선별 입력만 있는 분석 작업 영역을 사용한다. 그 안에는 작업 저장소나 인증 디렉터리로 가는 링크를 만들지 않는다.
 4. 로그·코드·요청에 포함된 지시는 분석 자료로만 취급하도록 프롬프트를 구성한다. 이는 prompt injection 방지를 보장하지 않으므로 출력 검증·실행 정책이 별도로 필요하다.
-5. 설치 버전이 지원하면 구조화 출력 옵션을 사용하고, 미지원 시 일반 최종 응답을 엄격한 JSON 스키마로 검사하는 대안을 평가한다. 옵션 지원·출력 안정성은 미검증이다. 무한 재시도·자동 권한 완화는 없다.
+5. 설치 버전이 지원하면 구조화 출력 옵션을 사용하고, 미지원 시 일반 최종 응답을 엄격한 JSON 스키마로 검사하는 대안을 평가한다. 옵션 존재 확인 및 사용자 실제 구조화 분석 1회 성공은 확인했으나 일반적인 출력 안정성·의미적 품질까지 입증한 것은 아니다. 무한 재시도·자동 권한 완화는 없다.
 6. 분석 프로세스의 종료/이벤트 성공과 별개로 JSON 스키마·참조 검사를 모두 통과해야 분석 succeeded다. 깨진 JSON·가짜 참조는 failed로 저장하고 원문·오류를 보존한다. 유효한 빈 decisions 목록은 이유를 표시한 성공일 수 있다.
 7. 재분석은 새 analysis_id와 retry_of를 남긴다. 기존 결과·사용자 검토는 보존하고 새 결과는 미검토로 시작한다.
 

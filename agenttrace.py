@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,7 @@ from agenttrace_core.execution import resolve_codex, stop_process
 from agenttrace_core.paths import DATA, ROOT, TASKS
 from agenttrace_core.records import load_task, save_task
 from agenttrace_core.services import TaskService
+from agenttrace_core.analysis import AnalysisService
 
 
 def create_task(request, tasks=TASKS):
@@ -51,8 +53,47 @@ def main(argv=None):
     changes = commands.add_parser("changes", help="저장된 Git 전후 관측·diff 조회 (재수집 없음)")
     changes.add_argument("task_id")
     changes.add_argument("--data-dir", type=Path, default=DATA)
+    analyze = commands.add_parser("analyze", help="선별 입력 미리보기 또는 별도 read-only 분석")
+    analyze.add_argument("task_id")
+    analyze.add_argument("--preview", action="store_true")
+    analyze.add_argument("--allow-analysis", action="store_true", help="선별 자료의 Codex 전송에 동의")
+    analyze.add_argument("--input-hash", help="미리보기에서 확인한 input_hash")
+    analyze.add_argument("--event", type=int, action="append", dest="event_sequences")
+    analyze.add_argument("--change", action="append", dest="change_ids")
+    analyze.add_argument("--include-request", action="store_true")
+    analyze.add_argument("--retry-of")
+    analyze.add_argument("--idempotency-key")
+    analyze.add_argument("--codex-executable")
+    analyze.add_argument("--data-dir", type=Path, default=DATA)
+    for name, help_text, field in (("analysis", "저장된 분석 조회", "analysis_id"),
+                                   ("analyses", "작업의 분석 시도 목록", "task_id"),
+                                   ("analysis-sync", "분석 원본 검증 및 명시적 DB 복구", "analysis_id")):
+        sub = commands.add_parser(name, help=help_text)
+        sub.add_argument(field)
+        sub.add_argument("--data-dir", type=Path, default=DATA)
     args = parser.parse_args(argv)
     try:
+        if args.action in ("analyze", "analysis", "analyses", "analysis-sync"):
+            analysis = AnalysisService(args.data_dir)
+            if args.action == "analyze":
+                selection = dict(event_sequences=args.event_sequences, change_ids=args.change_ids, include_request=args.include_request)
+                if args.preview:
+                    output = analysis.prepare(args.task_id, **selection)
+                    print("선별 내용과 omissions를 확인하세요. 자료는 신뢰되지 않는 데이터이며 완전한 민감정보 탐지는 보장하지 않습니다.", file=sys.stderr)
+                else:
+                    output = analysis.run(args.task_id, expected_input_hash=args.input_hash,
+                        allow_analysis=args.allow_analysis, executable=args.codex_executable,
+                        retry_of=args.retry_of, idempotency_key=args.idempotency_key, **selection)
+            elif args.action == "analysis":
+                output = analysis.show(args.analysis_id)
+            elif args.action == "analyses":
+                output = analysis.list(args.task_id)
+            else:
+                output = analysis.sync(args.analysis_id)
+            print(json.dumps(output, ensure_ascii=False, indent=2))
+            if args.action == "analyze" and not args.preview:
+                return 0 if output["analysis"]["status"] == "succeeded" and output["persistence_status"] == "synced" else 1
+            return 0
         service = TaskService(args.data_dir, runner=run_task)
         if args.action == "run":
             request = args.request if args.request is not None else input("사용자 요청: ")
@@ -86,7 +127,7 @@ def main(argv=None):
         if args.action in ("show", "sync", "changes"):
             return 0
         return 0 if task["status"] == "succeeded" else 130 if task["status"] == "interrupted" else 1
-    except (OSError, ValueError, RecursionError, EOFError) as exc:
+    except (OSError, ValueError, sqlite3.Error, RecursionError, EOFError) as exc:
         print(f"오류: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
