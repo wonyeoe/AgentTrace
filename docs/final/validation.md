@@ -1,5 +1,7 @@
 # Phase 1 구현 및 검증 기록
 
+후속 상태: Phase 3 사용자 최종 승인 및 `f977599` 기준선 확립 완료. Phase 4의 새 구현·Author 자동화·사용자 검증 절차는 [별도 기록](phase4_validation.md)을 따른다. 이 문서의 과거 승인 대기 표현과 Phase 1/2/3 실측 근거는 당시 이력으로 보존한다.
+
 ## Phase 3 후속 상태
 
 Phase 2는 사용자 승인 및 기준선 `4d02e49` 확립 완료다. Phase 3는 **사용자 최종 승인 및 커밋 대기**다. Author 자동화 140/140(144.602초)와 사용자 자동화 140/140(183.022초, 최종 OK·exit=0), Phase 2 Task를 재사용한 실제 Analysis 1회 결과를 [별도 기록](phase3_validation.md)에 반영했다. 새 Coding 호출은 없었다. Decision 4개·Evidence 8개·관계 3개, why=null·insufficient·unreviewed, 원본 불변·실제 v2→v3 데이터 보존·재조회를 확인했다. 실제 재분석·실패는 미수행이며 Why 품질·explicit/null 의미 일관성은 후속 검토 대상이다. 이번에는 문서만 갱신하고 재실행하지 않았다. 아래 Phase 1·2 결과는 당시 이력으로 보존한다.

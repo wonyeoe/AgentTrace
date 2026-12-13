@@ -1,5 +1,20 @@
 # 최종 개발 설계 결정과 확인 사항
 
+## Phase 4 세부 결정 (기준선 f977599 이후)
+
+Phase 3 최종 승인은 완료되었으며 Phase 4는 사용자 실제 검증·Rework 재검증 및 완료 요청에 따라 완료·UI 결함 Closed로 기록한다. 구현·Author 검증과 사용자 검증을 구분한다. 아래 과거 단계의 승인 대기·설치 미수행 표현은 당시 이력이다. [Phase 4 기록](phase4_validation.md)에 실제 결과와 생략 수동 항목·미검증 사항을 둔다.
+
+| ID | 결정과 근거 | 대안·제한 |
+| --- | --- | --- |
+| F-DEC-18 | 수정 가능 필드는 what/why/how. 필드별 ai/human 출처를 저장하고 why/how=null 허용. Evidence·AI rationale_kind·evidence_status는 원본 유지 | 참조 편집은 원본 정합성 재검증과 모델 확장이 필요하므로 이번에 제공하지 않음. 사용자 추가 Why를 AI가 설명한 이유로 표시하지 않음 |
+| F-DEC-19 | 모든 현재 검토 상태에서 approve/edit/reject 허용. edit/reject 의견 필수, edit는 edited. 이후 별도 승인 가능. 전후·parent/previous ID·UTC 시각·버전 append-only | unreviewed로 이력 삭제/초기화 없음. 승인/반려도 새 revision 스냅샷 보존. local_user는 실제 개인 신원 인증이 아님 |
+| F-DEC-20 | v3 백업 후 v4 추가 테이블·불변 트리거. 공통 실행 잠금+SQLite BEGIN IMMEDIATE, expected_version/revision_id 및 중복 키 검사 | 현재 상태 별도 UPDATE 대신 최신 이력으로 계산. DB 검토는 raw 로그로 재구성할 수 없음. 자동 DB 덮어쓰기 복원 없음 |
+| F-DEC-21 | FastAPI/Uvicorn 로컬 서버·단일 실행 스레드·polling, 202 job_id 후 resource_id 공개 | 오래 걸리는 Agent를 HTTP 응답 수명에 묶지 않음. job은 메모리, Task/Analysis는 영속. 서버 재시작 시 대기 작업 재실행 없음. 웹 취소는 후속 구현 |
+| F-DEC-22 | 세 파일 정적 제공·일회성 코드/세션·Host/Origin/CSRF·CSP·본문 제한·텍스트 렌더링 | localhost HTTP 쿠키에는 Secure를 설정하지 않음. HTTPS/외부 공개 미지원. 사용자 핵심 브라우저 동작은 확인했으나 쿠키/XSS 공격 전반의 실제 검증은 미수행 |
+| F-DEC-23 | 원본/현재 Decision·요청·응답 casefold 검색, 최신 분석 상태와 모든 시도 검토 상태 필터, 안정적 시간+Task ID 정렬·페이지 이동 | FTS/전문 로그·정규식·대규모 색인 최적화 미구현. 원본과 수정본을 혼합 저장하지 않고 검색 대상만 함께 조회 |
+
+F-OPEN-07/11의 런타임은 requirements-web.txt와 requirements-test.txt로 고정한다. FastAPI/ASGI·API 동작은 Author 자동화로 검증하며 실제 Windows 브라우저 핵심 동작·동의 UI·서버 재시작 후 Task/Decision 검토 상태 보존은 사용자 검증으로 구분한다. 5분 만료·Offline 오류·세부 복구 수동 검증은 제출 일정상 생략하고 자동 회귀 범위에서만 확인했다. 깨끗한 새 환경 설치는 미검증이다. 새 UI 프레임워크·외부 API·별도 유료 키는 도입하지 않는다. F-OPEN-03의 Why 추출/explicit-null 의미, F-OPEN-04의 전체 후손 종료 및 INS-03 Deferred는 유지한다.
+
 ## 상태와 근거
 
 Phase 0 사용자 승인 기준선이다. `사용자 확정`은 지정된 방향, `설계안`은 승인 기준선의 상세 설계, `확인 필요`는 실제 타당성을 아직 검증하지 않은 사항이다. 사용자는 Phase 1 착수를 승인했으며 개별 실제 실행·권한 변경은 승인된 작업 범위를 따른다.

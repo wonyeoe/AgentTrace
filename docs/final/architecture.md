@@ -1,5 +1,17 @@
 # AgentTrace 최종 개발 아키텍처
 
+## Phase 4 구현 연결 (사용자 검증·승인 전)
+
+Phase 3 승인 기준선은 `f977599`다. `agenttrace_web.py`는 FastAPI·127.0.0.1 단일 worker 서버이고 `agenttrace_static/`의 세 파일만 정적으로 제공한다. `TaskService`/`AnalysisService`를 백그라운드 Jobs에서 호출하며 `ReviewService`/`QueryService`는 CLI와 웹이 공유한다. 아래 API/모델 표는 최초 설계안이고 실제 경로·차이는 [Phase 4 기록](phase4_validation.md)을 따른다.
+
+검토는 `decision_revisions`/`reviews` 추가만으로 v3→v4를 확장한다. 첫 유효 검토 요청에서 v3 백업 후 transactional DDL을 수행하며 읽기만으로는 migration하지 않는다. 검토마다 content/provenance 스냅샷과 action/reason/시각/버전/전후 내용을 한 트랜잭션에 추가한다. 현재 상태는 마지막 이력으로 계산하여 별도 가변 상태 행과의 불일치를 피한다. 최초 revision 식별자는 Decision ID이며 이후 매 검토 UUID를 발급한다. 동일 중복 키는 최초 응답, 오래된 버전은 충돌이다. 원본 Evidence/참조는 편집 대상이 아니다.
+
+웹 프로젝트 확인은 `POST /api/projects/preflight`로 경로 검증·Collector 기준/기존 변경 표시·5분 토큰을 제공한다. 실행 시 해당 canonical path와 기준을 TaskService 실행 잠금 내부에서 다시 검사한다. 기존 CLI의 baseline 인자 생략 계약은 유지한다. Collector의 제외/크기 한도 밖 변경과 검사 직후 외부 변경의 완전 탐지는 보장하지 않는다.
+
+웹은 202 job_id를 먼저 반환하고 실제 Task/Analysis 생성 콜백으로 resource_id를 제공한다. job 상태는 서버 메모리이며 원본 Task/Analysis는 기존 저장 계약으로 지속된다. 재시작 후 job을 자동 재실행하지 않고 저장 목록에서 미완료를 확인한다. 대기열 없이 활성 웹 요청을 거부하며 CLI 충돌은 공통 ExecutionLock으로 차단한다. 초기 설계의 202 즉시 task_id 방식과 이 차이를 명시한다.
+
+일회성 코드 10분/5회 시도, HttpOnly·SameSite=Strict 8시간 세션, 정확한 Host/Origin·CSRF·본문 1 MiB 검사, CSP/no-store, textContent 렌더링을 적용한다. 코드·세션은 메모리만 사용하고 access log는 끈다. 실제 브라우저 검증 전이며 악성 로컬 사용자/전체 sandbox 방어 보장은 아니다. 검색은 바인딩 SQL로 읽은 필드의 Python casefold 부분 문자열 비교이며 로컬 규모의 전체 스캔이다. 전체 로그 검색/FTS/원격 공개/취소/내보내기는 이번 구현 밖이다.
+
 ## 상태와 설계 범위
 
 Phase 0 사용자 승인 기준선이다. 아래 모듈·테이블·API는 기준선 확립 당시 아직 구현되지 않았다. Phase 1 착수는 승인되었으며 기술 확인 항목은 그대로 유지한다. 요구사항 기준은 [requirements.md](requirements.md), 결정·가정은 [decisions.md](decisions.md), 검증은 [validation_plan.md](validation_plan.md)다. 기존 기획서 원문은 저장소에서 확인하지 못했으며 사용자 제공 요구사항과 현재 소스를 바탕으로 설계했다.

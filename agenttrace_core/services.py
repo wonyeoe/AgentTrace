@@ -24,7 +24,7 @@ class TaskService:
         self.runner = runner or collect_task
 
     def run(self, request, *, project=None, mode="read-only", allow_write=False,
-            executable=None, idempotency_key=None, on_created=None, command=None):
+            executable=None, idempotency_key=None, on_created=None, command=None, expected_baseline=None):
         if not isinstance(request, str) or not request.strip():
             raise ValueError("사용자 요청은 비어 있을 수 없습니다.")
         validate_mode(mode, allow_write)
@@ -32,10 +32,13 @@ class TaskService:
                 not isinstance(idempotency_key, str) or not idempotency_key.strip() or len(idempotency_key) > 128):
             raise ValueError("중복 방지 키는 1~128자의 문자열이어야 합니다.")
         project_path = os.fspath(project if project is not None else ROOT)
-        request_hash = hashlib.sha256(encode(dict(
+        request_data = dict(
             request=request, project=os.path.normcase(str(Path(project_path).resolve())), mode=mode,
             executable=os.fspath(executable) if executable else None, command=command,
-        )).encode("utf-8")).hexdigest()
+        )
+        if expected_baseline is not None:
+            request_data["expected_baseline"] = expected_baseline
+        request_hash = hashlib.sha256(encode(request_data).encode("utf-8")).hexdigest()
         try:
             with ExecutionLock(self.data):
                 with Database(self.db_path) as database:
@@ -45,7 +48,7 @@ class TaskService:
                     if database.unfinished():
                         raise BusyError("미완료 실행 기록이 있어 새 실행을 차단했습니다. structured 조회와 sync 안내를 확인하세요.")
                     return self._run_locked(database, request, project_path, mode, allow_write,
-                                            executable, idempotency_key, request_hash, on_created, command)
+                                            executable, idempotency_key, request_hash, on_created, command, expected_baseline)
         except BusyError:
             if idempotency_key and self.db_path.is_file():
                 with Database(self.db_path, readonly=True) as database:
@@ -67,7 +70,7 @@ class TaskService:
         return result["task"]
 
     def _run_locked(self, database, request, project_path, mode, allow_write,
-                    executable, key, request_hash, on_created, command):
+                    executable, key, request_hash, on_created, command, expected_baseline=None):
         context = {"metadata": None, "directory": None, "stopped": False, "collector": None, "before": None}
 
         def created(task_id):
@@ -79,6 +82,8 @@ class TaskService:
                             lifecycle="running", direct_process_stopped=False,
                             full_tree_verified=False, request_key=key, request_hash=request_hash)
             context["metadata"] = metadata
+            if expected_baseline is not None:
+                metadata["consent_baseline_hash"] = expected_baseline
             if on_created:
                 on_created(task_id)
             save_json(directory / "execution.json", metadata)
@@ -95,6 +100,11 @@ class TaskService:
                 context["before"] = collector.capture("before")
                 if context["before"]["status"] == "failed":
                     raise OSError("Git 실행 전 기준 수집 실패: Codex를 시작하지 않습니다.")
+                if expected_baseline is not None:
+                    from .preflight import baseline
+                    actual = hashlib.sha256(encode(baseline(context["before"])).encode("utf-8")).hexdigest()
+                    if actual != expected_baseline:
+                        raise ValueError("확인 이후 Git 기준이 변경되었습니다. 사전 확인과 동의를 다시 수행하세요.")
             except sqlite3.Error as exc:
                 raise OSError("실행 전 SQLite 저장에 실패하여 Codex를 시작하지 않았습니다.") from exc
 

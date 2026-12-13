@@ -2,6 +2,44 @@
 
 AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI 작업 기록, 기술적 의사결정, 근거 및 코드 변경 이력을 연결하여 추적성을 제공하는 소프트웨어다.
 
+## 현재 상태: Phase 4 완료 · 사용자 재검증 반영
+
+Phase 3는 사용자 최종 승인 및 기준선 `f977599` 확립 완료다. Phase 4는 Task 중심 로컬 웹, 분석 Preview/전송 동의, Decision/Evidence 조회, 승인·수정·거절·이력, 검색/상태 필터를 구현했다. **사용자 실제 검증·Rework 재검증 및 완료 요청에 따라 Phase 4 완료, 동의 UI 결함 Closed로 기록한다.** 새로고침 보존과 별도로 서버 재시작 후 기존 Task/Decision 검토 상태 보존도 사용자 PASS다. 아직 미커밋이며 Phase 5는 착수하지 않았다. 아래 이전 단계의 승인 대기·미구현 표현은 당시 이력이다.
+
+사용자 자동화는 186/187(196.812초·exit=1)로 Phase 2 최종 파일 교체 WinError 5가 보고되었다. Author 단독/30회 반복에서 자연 재현되지 않았지만 원인은 미확정이며 해결로 간주하지 않는다. 저장 로직과 기존 테스트를 유지하고 경계 검증 3개를 추가했으며, 이번 UI 통합 검사 1개를 더해 전체 191개다. [오류 분석·Author 재검증·사용자 재검증 절차](docs/final/phase4_validation.md)를 확인한다.
+
+저장 오류 조사 재개 당시 Author 전체 자동화는 **190/190, 141.128초, OK·exit=0**이었다. 실제 Codex 호출은 없었고 Starlette TestClient의 HTTPX deprecation 경고는 별도로 남았다. 이후 사용자 실제 웹 검증과 UI Rework 결과는 Phase 4 기록을 따른다.
+
+UI Rework 후 Author 전체 **191/191, 147.753초, OK·exit=0**. 신규 통합 검사 1개에 프런트엔드 모의 DOM 시나리오 16개가 포함된다. 실제 브라우저 표시·키보드 검증과 구분한다.
+
+사용자 독립 재검증은 **191/191 PASS, 167.992초, exit=0, Node.js v24.11.0**이며 신규 UI 검사도 통과했다. 기존 Starlette 경고는 발생했다. 실제 브라우저에서 workspace-write 미동의 비활성·사유 표시, 동의 선택/해제, Analysis 전송 동의별 버튼 갱신을 확인했다. **5분 만료·Offline 오류·세부 복구의 수동 검증은 제출 일정상 생략했고 자동 회귀 범위에서만 검증했다.** 이번 완료 문서화에서 전체 테스트를 반복하지 않았다.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+.\.venv\Scripts\python.exe -X utf8 agenttrace_web.py --data-dir '<기존 비공개 데이터 폴더>' --port 8765
+```
+
+`http://127.0.0.1:8765`를 열고 터미널의 일회성 로그인 코드를 입력한다. 코드(10분/1회)는 URL·문서·Git에 넣지 않는다. 서버는 localhost 전용이며 외부 공개 옵션을 제공하지 않는다. 이미 준비한 .venv는 재생성할 필요가 없다. 기존 CLI는 웹 의존성 없이 계속 사용할 수 있다.
+
+Task History → Task Detail에서 기존 Phase 3 Task/Analysis를 조회하고, 실제 Agent 호출 없이 검토·검색·재시작 검증부터 수행할 수 있다. 최초 검토 저장은 SQLite v3를 백업하고 v4로 확장한다. What/Why/How 사용자 수정과 AI 원본을 분리하고 모든 검토 이력을 보존한다. 수정은 edited이며 별도 승인 전 approved가 아니다. 사용자의 승인이나 Why 추가는 원본 insufficient/추론 분류를 변경하지 않는다.
+
+New Task는 프로젝트·기존 변경 확인 후 실행한다. read-only가 기본이며 workspace-write는 해당 작업에 별도 동의해야 한다. 분석도 선별 입력·제외 자료·해시 확인과 전송 동의가 필요하다. 조건 미충족 시 버튼 옆 사유를 표시하고 실행을 비활성화한다. 오류는 폼 근처에 표시하며 사전 확인/입력 변경 시 동의를 다시 요구한다. 실행 버튼은 실제 Codex 사용량을 소모할 수 있다. 브라우저 종료는 실행 취소가 아니며 웹 취소 기능은 미구현이다.
+
+```powershell
+# 자동화 검증: 실제 Codex 호출 없음
+# UI 회귀 검사는 Node.js 18 이상 필요 (웹/CLI 실행에는 불필요)
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -B -X utf8 -W default -m unittest discover -s tests -v
+# 서버 없이 동일 기록 조회
+python -X utf8 agenttrace.py tasks --query '검색어' --review-status unreviewed --data-dir '<동일 데이터 폴더>'
+python -X utf8 agenttrace.py reviews <Analysis-ID> <Decision-ID> --data-dir '<동일 데이터 폴더>'
+```
+
+[Phase 4 구현·API·저장·자동화 및 브라우저 검증 절차](docs/final/phase4_validation.md)를 따른다. 미검증: 위 생략된 실제 브라우저 수동 항목, 전체 sandbox·후손 종료·Prompt Injection 완전 방어, 독립 Inspection 등 기존 한계. INS-03 Deferred 및 Phase 5 Why 품질 후속 검토를 유지한다. 커밋·push는 수행하지 않는다.
+
+## 이전 단계 검증 이력
+
 Phase 1은 사용자 승인 및 기준선 커밋 `b5d363b`가 완료되었다. 사용자가 기존 24/24(2.228초)·신규 33/33(12.319초), 총 57개 자동화 테스트 통과와 SQLite 정리 오류·경고 재발 없음을 확인했다. 이 모의·로컬 통합 검증과 별도로 한글·공백 포함 외부 Git 프로젝트에서 실제 read-only·workspace-write 실행, SQLite synced 및 재조회, 기존 README.txt 해시 보존을 확인했다. [Phase 1 검증 기록](docs/final/validation.md)에 증거와 범위를 보존한다.
 
 Phase 2는 사용자 승인 및 기준선 `4d02e49` 확립 완료다. 사용자가 총 90개 개별 테스트 결과 ok를 확인했으며 Phase 2 사본의 마지막 OK 문구는 누락되어 개별 결과 기준으로 기록한다. 실제 read-only·workspace-write 정상 실행, 별도 코딩 실패 상황의 변경 추적 및 새 PowerShell 재조회도 확인했다. `python agenttrace.py changes <작업-ID>`로 기존 변경·구간 차이·diff·누락 사유·독립 저장 상태를 조회한다. 기존 run/show/sync 계약은 유지하며 과거 미수집 작업의 Git 변경은 unavailable이다. v1 DB는 다음 쓰기 시 백업 후 v2로 확장하고 읽기만으로는 변환하지 않는다.

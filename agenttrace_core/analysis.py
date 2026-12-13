@@ -213,7 +213,7 @@ class AnalysisService:
 
     def run(self, task_id, *, expected_input_hash, allow_analysis=False, executable=None,
             event_sequences=None, change_ids=None, include_request=False, retry_of=None,
-            idempotency_key=None, command=None):
+            idempotency_key=None, command=None, on_created=None):
         if not allow_analysis:
             raise ValueError("분석 입력 미리보기 후 --allow-analysis와 --input-hash가 필요합니다.")
         if idempotency_key is not None and (not isinstance(idempotency_key, str) or not idempotency_key.strip() or len(idempotency_key) > 128):
@@ -256,6 +256,8 @@ class AnalysisService:
                           child_pid=None, direct_process_stopped=False, full_tree_verified=False,
                           mode="read-only", error=None, source_integrity="not_checked", workspace=str(workspace))
             save_json(directory / "analysis.json", record)
+            if on_created:
+                on_created(analysis_id)
             try:
                 db.begin_analysis(record, self._hashes(directory))
             except sqlite3.Error as exc:
@@ -362,7 +364,7 @@ class AnalysisService:
         if not self.db_path.exists():
             return []
         with Database(self.db_path, readonly=True) as db:
-            if db.connection.execute("PRAGMA user_version").fetchone()[0] != 3:
+            if db.connection.execute("PRAGMA user_version").fetchone()[0] < 3:
                 return []
             ids = [r[0] for r in db.connection.execute("SELECT analysis_id FROM analyses WHERE task_id=? ORDER BY rowid", (task_id,))]
         return [self.show(value) for value in ids]

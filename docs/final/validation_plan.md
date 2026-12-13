@@ -1,5 +1,15 @@
 # 최종 개발 검증 계획
 
+## Phase 4 검증 연결
+
+사용자 186/187 결과의 Phase 2 os.replace WinError 5를 별도 추적한다. 기존 테스트를 변경하지 않고 내부 파일 핸들 종료·최종 교체 실패 시 보존·Windows 공유 충돌 3개를 추가했다. 이후 동의 UI Rework는 Node 모의 DOM 16개 시나리오를 실행하는 unittest 1개를 추가하여 전체 191개다(16개를 중복 합산하지 않음). 미재현을 해결로 판정하지 않으며 상세 결과는 Phase 4 기록을 따른다. StarletteDeprecationWarning은 별개다.
+
+사용자 실제 웹 Coding/Analysis·Decision/Evidence·Human Review·브라우저 새로고침 보존 이후, 독립 자동화 191/191 PASS(167.992초, exit=0, Node.js v24.11.0)·신규 UI PASS·기존 Starlette 경고를 보고받았다. 서버 재시작 후 기존 Task/Decision 검토 상태 보존, workspace-write 미동의 비활성·사유, 동의 선택/해제, Analysis 전송 동의별 버튼 갱신은 실제 PASS다. 사용자 요청에 따라 동의 UI 결함 Closed·Phase 4 완료로 기록한다. 제출 일정상 5분 만료·Offline 오류·세부 복구의 실제 수동 검증은 생략했고 자동 회귀 범위에서만 검증했다. 전체 브라우저 시각/키보드/접근성 검증을 뜻하지 않는다. Node.js 18 이상은 UI 테스트 도구이며 제품 실행 의존성이 아니다. 기존 미검증 한계와 INS-03 Deferred를 유지하며 이번에는 테스트를 반복하지 않는다.
+
+Phase 3 사용자 승인 기준선 `f977599` 이후 F-VAL-05/08/09/10, F-SEC-02~06, F-REG-01/02에 Phase 4 테스트를 추가한다. 기존 140개 테스트 파일·판정 기준은 변경하지 않는다. 새 검증은 append-only 검토·충돌·저장 실패·v4 migration/백업·재시작·CLI 일치, 모의 Agent/API/실제 loopback HTTP·인증/Origin/CSRF/비신뢰 입력·검색을 포함한다. [Phase 4 기록](phase4_validation.md)에 실행 결과를 적으며 계획만으로 통과 처리하지 않는다.
+
+사용자 실제 브라우저 검증은 기존 Phase 3 가상 Task/Analysis 재사용으로 먼저 수행한다. 조회/Preview/검토/검색/재시작은 실제 Codex 호출이 필요 없다. 새 코딩/분석 실행 검증은 별도 동의 시에만 수행하고 미수행이면 웹 실제 연동 미검증으로 남긴다. Author 자동화 성공은 사용자 실제 검증·독립 Inspection·Phase 4 최종 승인을 대신하지 않는다. 아래 Phase 3 승인 대기는 당시 이력이며 현재는 사용자 승인 완료다.
+
 ## Phase 3 검증 추가
 
 신규 50개와 기존 90개, 총 140개 자동화는 Author 144.602초, 사용자 183.022초에 모두 PASS했다. 사용자는 최종 OK와 exit=0을 확인했으며 회귀 결함을 발견하지 못했다. 실제 검증은 새 Coding Task를 만드는 최초 계획 대신 Phase 2 성공 Task 재사용·Analysis 1회로 수행했다(사용량 절약). read-only·세션 분리, 입력 해시, 7개 source/omissions=0, Decision 4개·Evidence 8개·관계 3개, 부족 근거, 원본 불변성, 실제 v2→v3·재조회 결과를 확인했다. 실제 재분석·분석 실패는 미수행이며 모의 테스트와 구분한다. [상세 결과 및 계획 대비 차이](phase3_validation.md)를 따른다. Phase 3는 사용자 최종 승인 및 커밋 대기다.

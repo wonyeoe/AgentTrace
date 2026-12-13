@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentTrace · 개발 기록과 검토</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><header><a href="#">AgentTrace</a><span>개발 기록 · 변경 추적 · Human Review</span><button id="logout" hidden>로그아웃</button></header>
+<main><p id="notice" role="status" aria-live="polite" tabindex="-1"></p>
+<section id="login"><h1>로컬 대시보드 로그인</h1><p>서버를 실행한 터미널의 일회성 코드를 입력하세요. 코드는 10분 동안 유효합니다.</p>
+<form id="login-form"><label>로그인 코드<input id="login-code" type="password" required autocomplete="off"></label><button>로그인</button></form></section>
+<div id="workspace" hidden><nav><button id="home">Dashboard / Task History</button><button id="new">New Task</button></nav>
+<section id="history"><h1>작업 기록</h1><p>코딩 · 분석 · 검토 상태를 별도로 확인합니다. Git 관측은 AI 작성의 증거가 아닙니다.</p>
+<form id="search" class="filters"><label>요청·응답·Decision 검색<input id="query" maxlength="512"></label>
+<label>코딩 상태<select id="coding"><option value="">전체</option><option>running</option><option>succeeded</option><option>failed</option><option>interrupted</option></select></label>
+<label>최신 분석<select id="analysis-filter"><option value="">전체</option><option>not_requested</option><option>running</option><option>succeeded</option><option>failed</option><option>interrupted</option></select></label>
+<label>검토 상태<select id="review-filter"><option value="">전체</option><option>unreviewed</option><option>approved</option><option>edited</option><option>rejected</option></select></label><button>검색</button></form>
+<p id="summary"></p><div id="task-list"></div><div class="actions"><button id="previous">이전</button><span id="page"></span><button id="next">다음</button><button id="refresh">새로고침</button></div><p id="search-scope" class="muted"></p></section>
+<section id="new-task" hidden><h1>새 Coding Task</h1><form id="task-form" novalidate>
+<label>외부 Git 프로젝트 루트 경로<input id="project" required></label><button id="preflight" type="button">프로젝트와 기존 변경 확인</button><div id="preflight-result"></div>
+<label>사용자 요청<textarea id="request" rows="5" required maxlength="65536"></textarea></label>
+<label>실행 권한<select id="mode"><option>read-only</option><option>workspace-write</option></select></label>
+<label class="check"><input id="write-consent" type="checkbox">표시한 프로젝트의 기존 변경을 확인했고, 이 요청에서 workspace-write 코드 변경에 동의합니다.</label>
+<p>실행 버튼은 실제 Coding Agent를 호출합니다. 기존 인증·승인 정책이 적용되며 사용량이 발생할 수 있습니다.</p>
+<p id="task-run-reason" role="status" aria-live="polite">프로젝트 사전 확인과 요청 입력이 필요합니다.</p>
+<button id="run-task" type="submit" aria-describedby="task-run-reason task-feedback" disabled>Task 실행</button>
+<p id="task-feedback" role="alert" tabindex="-1"></p></form></section>
+<section id="job" hidden><h2>실행 진행</h2><p id="job-status"></p><button id="job-open" hidden>저장 기록 열기</button><button id="resume-job" type="button" hidden>실행 상태 다시 조회 (새 실행 없음)</button><p>브라우저를 닫아도 실행은 취소되지 않습니다. 서버 강제 종료 후 미완료 기록은 자동 재실행하지 않습니다.</p></section>
+<section id="detail" hidden><div class="actions"><h1>Task Detail</h1><button id="reload-detail">상세 새로고침</button></div><div id="task-detail"></div>
+<h2>Git 변경 관측</h2><p>기존 변경과 실행 구간 차이를 구분합니다. 다른 사용자·프로세스의 변경도 포함될 수 있습니다.</p><div id="changes"></div>
+<h2>원본 Event</h2><div id="events"></div><button id="more-events">다음 Event</button>
+<h2>Analysis 시도</h2><div id="analyses"></div>
+<details><summary>새 분석 / 재분석 입력 준비</summary><form id="preview-form">
+<label>Event sequence (쉼표 구분, 비우면 기본 선택)<input id="event-selection"></label>
+<label>Change ID (쉼표 구분, 비우면 기본 선택)<input id="change-selection"></label>
+<label class="check"><input id="include-request" type="checkbox">사용자 요청도 포함</label>
+<label>재분석 대상 Analysis ID (선택)<input id="retry-of"></label><button id="preview-button" type="submit">선별 입력 미리보기</button></form>
+<div id="preview-result"></div><label class="check"><input id="analysis-consent" type="checkbox">미리보기의 전송·제외 자료를 확인했고, 해당 입력을 Codex로 전송하는 read-only 분석에 동의합니다.</label>
+<p id="analysis-run-reason" role="status" aria-live="polite">분석 입력 미리보기와 전송 동의가 필요합니다.</p>
+<button id="run-analysis" type="button" aria-describedby="analysis-run-reason analysis-feedback" disabled>분석 실행 (실제 Codex 호출)</button>
+<p id="analysis-feedback" role="alert" tabindex="-1"></p></details>
+<div id="analysis-detail"></div></section></div></main><footer>로컬 단일 사용자 · 구조/참조 검증 ≠ 의미적 타당성 · INS-03 Deferred</footer></body></html>

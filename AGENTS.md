@@ -1,5 +1,21 @@
 # AgentTrace 개발 지침
 
+## 현재 Phase 4 작업 범위 (이전 단계 작업 제한에 우선)
+
+사용자는 Phase 3 사용자 검증·최종 승인을 완료하고 기준선 `f977599`에서 Phase 4 구현을 요청했다. 착수 시 HEAD와 Clean 작업 트리를 확인했다. 아래 Phase 3·Phase 0의 문서화 전용/Phase 4 착수 금지는 당시 작업 이력이며 현재 요청을 제한하지 않는다.
+
+- 현재 범위는 F-REQ-08 Human Review, F-REQ-09 로컬 웹, F-REQ-05 검토 저장, F-REQ-10 검색/필터다. 사용자 재검증과 완료 요청에 따라 **Phase 4 완료·동의 UI 결함 Closed**로 기록한다. 구현·Author 자동화·사용자 독립 검증을 구분하며 [Phase 4 기록](docs/final/phase4_validation.md)을 따른다. 아직 미커밋이며 새 기준선은 확립하지 않았다.
+- 중단 전 Author 187/187과 사용자 별도 PowerShell 186/187(196.812초·exit=1)을 구분한다. 사용자의 Phase 2 최종 os.replace WinError 5는 원인 미확정이며 샌드박스 setup 오류와 동일시하지 않는다. 재개 후 단독/30회 미재현과 저장 경계 3개 추가는 해결 증거가 아니다. 기존 187개를 유지한 총 190개 검증 및 사용자 재검증 상태는 Phase 4 기록을 따른다.
+- 저장 오류 조사 재개 후 Author 자동화 190/190(141.128초, OK·exit=0)을 보존한다. 이후 사용자 실제 Coding/Analysis·Review·새로고침 보존은 통과했다. 서버 재시작과 Rework UI의 사용자 재검증은 별도다. StarletteDeprecationWarning을 별도로 보존하고 의존성 변경·경고 억제를 하지 않는다.
+- 동의 UI 결함은 버튼 조건 누락·상단 오류 피드백 한계이며 권한 우회로 판정하지 않는다. Task/Analysis 조건별 버튼 비활성·인라인 오류·복구·중복 방지를 유지한다. 기존 190개에 실제 app.js 모의 DOM 검사 통합 1개를 추가했다. 테스트에는 Node.js 18 이상이 필요하며 외부 npm 패키지는 없다.
+- UI Rework 후 Author 전체 191/191(147.753초, OK·exit=0), 내부 Node 시나리오 16/16과 사용자 독립 전체 191/191(167.992초, exit=0, Node.js v24.11.0)을 구분한다. 사용자 신규 UI 검사 PASS·Starlette 경고 발생을 기록한다. 서버 재시작 후 기존 Task/Decision 검토 상태 보존, workspace-write 미동의 비활성·사유, 동의 선택/해제, Analysis 전송 동의별 상태는 실제 브라우저 PASS다. 제출 일정상 5분 만료·Offline 오류·세부 복구의 실제 수동 검증은 생략했고 자동 회귀 범위에서만 확인했다. 이번 완료 문서화에서는 기능 구현·전체 테스트 재실행·실제 Agent 호출을 하지 않는다.
+- FastAPI·Uvicorn·Vanilla HTML/CSS/JS를 사용한다. 웹은 기존 TaskService/AnalysisService와 공통 ReviewService/QueryService를 호출한다. 기존 CLI와 140개 테스트를 유지한다. 의존성은 requirements-web.txt/requirements-test.txt 및 로컬 .venv로 관리한다.
+- 검토는 최초 AI Decision/Evidence와 독립한 append-only SQLite v4 이력이다. 첫 검토 쓰기 전 v3 백업, DDL·검토 트랜잭션, 버전/중복 키 검사, 사용자가 작성한 Why 표시를 유지한다. 근거 충분성·AI 분류·구조/참조 판정을 승인으로 바꾸지 않는다.
+- 서버는 127.0.0.1·단일 worker, 일회성 로그인 코드·세션·Host/Origin·CSRF 검사, 안전한 텍스트 렌더링을 유지한다. 원본·DB 정적 서빙과 임의 파일/셸 API는 금지한다. 웹 실행은 작업별 동의 및 기존 공통 실행 잠금을 거친다.
+- 자동화는 가상 자료·모의 Agent만 사용한다. 실제 Coding/Analysis 호출은 사용자 별도 실행 동의 전 수행하지 않는다. 샌드박스 임시 폴더 제한 때문에 승인받은 외부 테스트 실행은 제품 Codex 정책 변경과 구분한다.
+- Phase 5 Why 추출 품질·explicit/why=null 의미 일관성·작업 수행과 결정의 구분 검토를 유지한다. INS-03 Deferred, 전체 sandbox/후손 종료/Prompt Injection 완전 방어 미검증을 보존한다.
+- 기존 마일스톤·Inspection 원문을 변경하지 않는다. 커밋·push·Phase 5 착수는 하지 않는다. F-REQ-12 내보내기와 웹 취소 API 등 이번 요청 밖 항목은 요구사항을 삭제하지 않고 미구현으로 명시한다.
+
 ## 목적과 현재 단계
 
 AgentTrace는 Codex CLI를 활용한 AI 코딩 과정에서 사용자 요청, AI 작업 기록, 기술적 의사결정과 근거, 코드 변경 이력을 연결하여 추적성을 제공하는 프로젝트다. 이 전체 목표와 첫 마일스톤의 구현 범위를 구분한다.
@@ -12,7 +28,7 @@ INS-03의 전체 하위 프로세스 종료 확인은 후속 개발 단계의 �
 
 사용자는 Phase 0 명세(`c98d1e0`) 및 Phase 1 완료를 승인했다. Phase 1 기준선은 `b5d363b`다. 사용자가 기존 24/24(2.228초), 신규 33/33(12.319초), 총 57/57 통과와 WinError 32·unclosed database 경고 재발 없음을 확인했다. 별도 실제 read-only·workspace-write 실행 및 조회도 성공했다. 상세 근거는 [Phase 1 검증 기록](docs/final/validation.md)에 보존한다. Phase 2는 사용자 승인 및 `4d02e49` 기준선 확립 완료다. 현재는 Phase 3 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기다. [Phase 2 기록](docs/final/phase2_validation.md)에 Rework·사용자 Follow-up 및 검증 한계를 구분하며 완료 승인을 대신하지 않는다.
 
-## 현재 Phase 3 작업 범위
+## Phase 3 종료 문서화 당시 작업 범위 (이력)
 
 사용자는 Phase 2를 승인하고 기준선 `4d02e49`를 확립했다. 현재는 **Phase 3 사용자 검증 결과 반영 완료·최종 승인 및 커밋 대기**다. Author Codex 자동화 140/140(144.602초)와 사용자 자동화 140/140(183.022초, 최종 OK·exit=0)을 구분한다. 사용자는 사용량 절약을 위해 Phase 2 성공 Task를 재사용하여 새 Coding 호출 없이 실제 read-only Analysis를 1회 수행했다. 구조·참조 검증, 근거 부족 처리, 원본 불변성, v2→v3 마이그레이션·재조회를 확인했다. 상세 근거는 [Phase 3 검증 기록](docs/final/phase3_validation.md)을 따른다. 이번 작업은 사용자 제공 결과의 문서화만 수행하며 제품·테스트 코드 수정과 테스트·Agent 재실행은 하지 않는다.
 

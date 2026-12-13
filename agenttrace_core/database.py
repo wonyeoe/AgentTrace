@@ -49,7 +49,7 @@ class Database:
                     with closing(sqlite3.connect(backup)) as destination:
                         self.connection.backup(destination)
                     self._git_schema()
-            elif version not in (SCHEMA_VERSION, 3):
+            elif version not in (SCHEMA_VERSION, 3, 4):
                 raise ValueError("지원하지 않는 SQLite 스키마 버전입니다. 자동 변환하지 않습니다.")
         except BaseException:
             self.close()
@@ -150,14 +150,14 @@ class Database:
         tasks = [row[0] for row in self.connection.execute(
             "SELECT task_id FROM tasks WHERE lifecycle != 'finished'"
         )]
-        if self.connection.execute("PRAGMA user_version").fetchone()[0] == 3:
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] >= 3:
             tasks.extend(row[0] for row in self.connection.execute(
                 "SELECT analysis_id FROM analyses WHERE lifecycle != 'finished'"))
         return tasks
 
     def enable_analysis_schema(self):
         """첫 분석 쓰기에만 v2→v3. 기존 코딩 전용 v1→v2 계약은 유지한다."""
-        if self.connection.execute("PRAGMA user_version").fetchone()[0] == 3:
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] >= 3:
             return
         backup = self.path.with_name(self.path.name + ".v2-" + str(uuid.uuid4()) + ".sqlite3")
         with closing(sqlite3.connect(backup)) as destination:
@@ -175,7 +175,7 @@ class Database:
             raise
 
     def analysis(self, analysis_id=None, *, key=None):
-        if self.connection.execute("PRAGMA user_version").fetchone()[0] != 3:
+        if self.connection.execute("PRAGMA user_version").fetchone()[0] < 3:
             return None
         field, value = ("request_key", key) if key is not None else ("analysis_id", analysis_id)
         row = self.connection.execute(f"SELECT * FROM analyses WHERE {field}=?", (value,)).fetchone()

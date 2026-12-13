@@ -19,6 +19,8 @@ from agenttrace_core.paths import DATA, ROOT, TASKS
 from agenttrace_core.records import load_task, save_task
 from agenttrace_core.services import TaskService
 from agenttrace_core.analysis import AnalysisService
+from agenttrace_core.reviews import ReviewService
+from agenttrace_core.queries import QueryService
 
 
 def create_task(request, tasks=TASKS):
@@ -35,6 +37,25 @@ def run_task(request, tasks=TASKS, executable=None, *, command=None, on_created=
 def main(argv=None):
     parser = argparse.ArgumentParser(description="AgentTrace: Codex 작업 실행 및 기록 조회")
     commands = parser.add_subparsers(dest="action", required=True)
+    listing = commands.add_parser("tasks", help="작업·Decision 검색 및 상태 필터")
+    listing.add_argument("--query", default="")
+    for field in ("coding-status", "analysis-status", "review-status"):
+        listing.add_argument("--" + field, default="")
+    listing.add_argument("--page", type=int, default=1)
+    listing.add_argument("--page-size", type=int, default=20)
+    listing.add_argument("--data-dir", type=Path, default=DATA)
+    for name in ("reviews", "review"):
+        sub = commands.add_parser(name, help="검토 원본·현재 상태·이력 조회" if name == "reviews" else "사용자 검토 저장")
+        sub.add_argument("analysis_id")
+        sub.add_argument("decision_id")
+        sub.add_argument("--data-dir", type=Path, default=DATA)
+        if name == "review":
+            sub.add_argument("--action", dest="review_action", required=True, choices=("approve", "edit", "reject"))
+            sub.add_argument("--expected-version", type=int, required=True)
+            sub.add_argument("--revision-id", required=True)
+            sub.add_argument("--idempotency-key", required=True)
+            sub.add_argument("--reason", default="")
+            sub.add_argument("--edited-content", help='what/why/how 수정 JSON. 예: {"why":"사용자 설명"}')
     run = commands.add_parser("run", help="새 작업 실행")
     run.add_argument("request", nargs="?", help="요청 본문. 생략하면 대화식 입력")
     run.add_argument("--codex-executable", help="Codex 네이티브 실행 파일 또는 npm 래퍼 경로")
@@ -73,6 +94,20 @@ def main(argv=None):
         sub.add_argument("--data-dir", type=Path, default=DATA)
     args = parser.parse_args(argv)
     try:
+        if args.action in ("tasks", "review", "reviews"):
+            if args.action == "tasks":
+                output = QueryService(args.data_dir).tasks(query=args.query, coding_status=args.coding_status,
+                    analysis_status=args.analysis_status, review_status=args.review_status, page=args.page, page_size=args.page_size)
+            elif args.action == "reviews":
+                output = ReviewService(args.data_dir).show(args.analysis_id, args.decision_id)
+            else:
+                from agenttrace_core.evidence import strict_json
+                output = ReviewService(args.data_dir).submit(args.analysis_id, args.decision_id,
+                    action=args.review_action, expected_version=args.expected_version, revision_id=args.revision_id,
+                    idempotency_key=args.idempotency_key, reason=args.reason,
+                    edited_content=strict_json(args.edited_content) if args.edited_content is not None else None)
+            print(json.dumps(output, ensure_ascii=False, indent=2))
+            return 0
         if args.action in ("analyze", "analysis", "analyses", "analysis-sync"):
             analysis = AnalysisService(args.data_dir)
             if args.action == "analyze":
