@@ -4,7 +4,7 @@
 
 사용자는 Phase 3 사용자 검증·최종 승인을 완료하고 기준선 `f977599`에서 Phase 4 구현을 요청했다. 착수 시 HEAD와 Clean 작업 트리를 확인했다. 아래 Phase 3·Phase 0의 문서화 전용/Phase 4 착수 금지는 당시 작업 이력이며 현재 요청을 제한하지 않는다.
 
-- 현재 범위는 F-REQ-08 Human Review, F-REQ-09 로컬 웹, F-REQ-05 검토 저장, F-REQ-10 검색/필터다. 사용자 재검증과 완료 요청에 따라 **Phase 4 완료·동의 UI 결함 Closed**로 기록한다. 구현·Author 자동화·사용자 독립 검증을 구분하며 [Phase 4 기록](docs/final/phase4_validation.md)을 따른다. 아직 미커밋이며 새 기준선은 확립하지 않았다.
+- 현재 범위는 F-REQ-08 Human Review, F-REQ-09 로컬 웹, F-REQ-05 검토 저장, F-REQ-10 검색/필터다. 사용자 재검증과 완료 요청에 따라 **Phase 4 완료·동의 UI 결함 Closed**로 기록한다. 구현·Author 자동화·사용자 독립 검증을 구분하며 [Phase 4 기록](docs/final/phase4_validation.md)을 따른다. 사용자가 Phase 4 변경 28개를 커밋한 `b63a9f4`를 현재 기준선으로 확인했다. 후속 문서 보완은 별도 미커밋 변경이며 Phase 5는 착수하지 않는다.
 - 중단 전 Author 187/187과 사용자 별도 PowerShell 186/187(196.812초·exit=1)을 구분한다. 사용자의 Phase 2 최종 os.replace WinError 5는 원인 미확정이며 샌드박스 setup 오류와 동일시하지 않는다. 재개 후 단독/30회 미재현과 저장 경계 3개 추가는 해결 증거가 아니다. 기존 187개를 유지한 총 190개 검증 및 사용자 재검증 상태는 Phase 4 기록을 따른다.
 - 저장 오류 조사 재개 후 Author 자동화 190/190(141.128초, OK·exit=0)을 보존한다. 이후 사용자 실제 Coding/Analysis·Review·새로고침 보존은 통과했다. 서버 재시작과 Rework UI의 사용자 재검증은 별도다. StarletteDeprecationWarning을 별도로 보존하고 의존성 변경·경고 억제를 하지 않는다.
 - 동의 UI 결함은 버튼 조건 누락·상단 오류 피드백 한계이며 권한 우회로 판정하지 않는다. Task/Analysis 조건별 버튼 비활성·인라인 오류·복구·중복 방지를 유지한다. 기존 190개에 실제 app.js 모의 DOM 검사 통합 1개를 추가했다. 테스트에는 Node.js 18 이상이 필요하며 외부 npm 패키지는 없다.
