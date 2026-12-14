@@ -18,6 +18,12 @@ Git은 무엇이 바뀌었는지 보여주지만, AI가 어떤 요청을 받고 
 
 기술 스택은 Python, Codex CLI, Git CLI, SQLite, FastAPI/Uvicorn, Vanilla HTML/CSS/JavaScript, unittest입니다. 별도 프런트엔드 빌드나 외부 UI 프레임워크는 필요하지 않습니다.
 
+### Task History
+
+작업 기록을 검색하고 코딩·분석·저장·검토 상태를 확인할 수 있습니다.
+
+![Task History](docs/images/task-history.png)
+
 ## How — 준비와 설치
 
 Windows PowerShell을 우선 지원합니다. 기존 검증 환경은 **Python 3.14.6**, UI 테스트의 사용자 검증 환경은 **Node.js v24.11.0**입니다. 최소 Python/Git/Codex 버전 조합 전체를 검증한 것은 아니며, 아래 명령은 Python 3.14를 재현 기준으로 사용합니다. macOS/Linux·Windows ARM64·깨끗한 새 환경의 전체 호환성 검증은 완료하지 않았습니다.
@@ -84,6 +90,22 @@ $traceData = Read-Host '비공개 데이터 폴더 경로'
 6. 현재 내용과 최초 AI 결과·전체 검토 이력을 비교합니다. 근거 부족이나 원본 AI 분류는 승인만으로 바뀌지 않습니다. 다른 탭이 먼저 검토한 경우 버전 충돌 후 다시 조회해야 합니다.
 
 목록은 코딩 실행/저장과 분석 실행/저장을 분리합니다. 원본 분석이 끝났지만 DB 저장이 실패하면 최종 상태와 pending이 함께 표시됩니다. 원본을 확인할 수 없으면 unknown입니다. 조회는 자동 복구·재실행하지 않습니다. 브라우저 종료는 실행 취소가 아니며, 실행 중 서버 강제 종료를 피하세요.
+
+### 5. 실제 실행 화면
+
+다음은 할 일 관리 모듈(todo.py)을 개발하는 과정에서 실제 Coding Agent, Analysis Agent 및 Human Review를 수행한 검증 사례입니다.
+
+#### Coding Agent 및 Git 변경 추적
+
+Coding Agent의 기술적 선택과 실행 구간에서 관측된 소스코드 변경 내용을 확인할 수 있습니다.
+
+![Task Detail](docs/images/task-detail.png)
+
+#### Decision / Evidence 및 Human Review
+
+기술적 의사결정을 What/Why/How로 구조화하고 원본 Event 및 Git Change와 연결합니다. 최초 AI 생성 결과와 현재 인간 검토 내용을 비교할 수 있습니다.
+
+![Decision and Evidence](docs/images/decision-evidence.png)
 
 ## CLI 예시
 
@@ -163,20 +185,16 @@ Harness인 AgentTrace가 실행·수집·잠금·저장·참조 연결을 관리
 - 전체 sandbox·Prompt Injection 완전 방어, 실제 개인 DB 장애 복원, 모든 동시성·브라우저 접근성, 대규모 성능을 검증하지 않았습니다.
 - Phase 5 종료는 두 핵심 결함의 수정·검증 범위 종료입니다. Phase 6의 새 환경 설치와 최종 공개 준비(F-REQ-13/F-NFR-01)는 대기입니다.
 
-## 스크린샷과 문서
+## 프로젝트 문서
 
-실제 스크린샷은 아직 첨부하지 않았습니다. 아래 파일은 **저장할 위치 제안**이며 현재 이미지 링크는 만들지 않습니다.
-
-| 삽입 위치 | 권장 파일명 | 화면 |
-| --- | --- | --- |
-| 주요 기능 다음 | docs/images/task-history.png | 작업 목록·분리된 실행/저장 상태 |
-| 기본 사용 흐름 다음 | docs/images/task-detail.png | Task 응답·Git 구간 변경 |
-| 기본 사용 흐름 다음 | docs/images/decision-evidence.png | What/Why/How·Evidence |
-| 기본 사용 흐름 다음 | docs/images/human-review.png | 최초 AI/사용자 내용·검토 이력 |
-
-사용자는 개인정보 없는 검증용 자료로 기존 Task를 열고 해당 화면 영역만 캡처하세요. 로그인 코드·터미널·개인 경로·계정 정보·실제 사용자 요청을 포함하지 말고, 파일을 검토한 뒤에만 이미지 링크를 추가하세요. 자세한 절차는 [공개 준비 기록](docs/final/phase6_release.md)에 있습니다.
-
-설계·검증 근거: [요구사항](docs/final/requirements.md), [아키텍처](docs/final/architecture.md), [설계 결정](docs/final/decisions.md), [Phase 4 검증](docs/final/phase4_validation.md), [Phase 5 Follow-up](docs/final/phase5_followup.md).
+- [요구사항](docs/final/requirements.md)
+- [아키텍처](docs/final/architecture.md)
+- [설계 결정](docs/final/decisions.md)
+- [Phase 4 검증](docs/final/phase4_validation.md)
+- [Phase 5 Inspection](docs/final/phase5_inspection.md)
+- [Phase 5 Rework](docs/final/phase5_rework.md)
+- [Phase 5 Follow-up](docs/final/phase5_followup.md)
+- [Phase 6 공개 준비](docs/final/phase6_release.md)
 
 ## 라이선스
 
