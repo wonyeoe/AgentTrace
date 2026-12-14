@@ -4,7 +4,7 @@
 
 사용자는 독립 정적 Follow-up의 FIN-INS-01·02 Closed 가능 판정과 최종 독립 자동화 197/197(259.852초, OK·exit=0)을 근거로 두 결함 Closed를 승인했다. [종료 기록](docs/final/phase5_followup.md)을 따른다. Inspector는 직접 테스트를 실행하지 않았고 실제 브라우저 지연/장애 재현은 일정상 생략했다. Author 197/197(174.162초)와 구분한다. Phase 5 종료는 두 핵심 결함 수정·검증 범위에 한정한다.
 
-이번 Phase 6은 공개용 README 정리와 읽기 전용 공개 준비 점검만 수행한다. [공개 준비 기록](docs/final/phase6_release.md)에 범위·발견·미검증을 남긴다. F-REQ-13/F-NFR-01 최종 공개 준비 검증은 대기이며 새 환경 설치·전체 테스트·실제 Agent 호출·제품 기능 변경은 하지 않는다. 실제 스크린샷은 사용자가 확보한다. 민감정보 값은 출력하지 않고 파일·커밋·유형만 보고한다. 이력 수정·삭제·라이선스 임의 선택·commit/amend/push/공개는 금지한다. INS-01·02 Resolved, INS-03 Deferred, F-REQ-11 미완료, F-REQ-12 미구현은 유지한다.
+사용자는 공개 준비 커밋 `59b5719`, 실제 이미지·README 커밋 `8029fe7`을 완료하고 저장소 주소를 https://github.com/wonyeoe/AgentTrace 로 확정했다. 기존 Git author/committer 이메일 공개를 허용하고 별도 라이선스 없이 진행하기로 결정했다. 동일 Windows PC의 새 **로컬 clone·Python 3.14 새 가상환경**에서 requirements-web.txt 설치·pip check·CLI/웹 도움말·웹 서버·로그인·빈 Task 대시보드 사용자 검증을 완료했다. F-REQ-13/F-NFR-01의 문서·이미지·로컬 설치/기본 실행 확인과 **미수행인 GitHub 공개 상태·원격 clone·다른 PC 검증**을 구분한다. 실제 Agent 추가 호출은 없다. [공개 준비 기록](docs/final/phase6_release.md)에 최종 읽기 전용 점검 결과와 한계를 보존한다. 요구사항 원문·우선순위는 변경하지 않으며 INS-01·02 Resolved, INS-03 Deferred, F-REQ-11 미완료, F-REQ-12 미구현을 유지한다. 이번에는 문서만 수정하며 제품 코드·사용자 데이터 변경, 전체 테스트 재실행, 실제 Agent 호출, 이력 수정, 라이선스 추가, commit/amend/push/공개를 하지 않는다. 아래 단계별 기록은 당시 범위다.
 
 ## Phase 5 Final Inspection Rework 당시 범위
 

@@ -26,7 +26,7 @@ Git은 무엇이 바뀌었는지 보여주지만, AI가 어떤 요청을 받고 
 
 ## How — 준비와 설치
 
-Windows PowerShell을 우선 지원합니다. 기존 검증 환경은 **Python 3.14.6**, UI 테스트의 사용자 검증 환경은 **Node.js v24.11.0**입니다. 최소 Python/Git/Codex 버전 조합 전체를 검증한 것은 아니며, 아래 명령은 Python 3.14를 재현 기준으로 사용합니다. macOS/Linux·Windows ARM64·깨끗한 새 환경의 전체 호환성 검증은 완료하지 않았습니다.
+Windows PowerShell을 우선 지원합니다. 기존 검증 환경은 **Python 3.14.6**, UI 테스트의 사용자 검증 환경은 **Node.js v24.11.0**입니다. 최소 Python/Git/Codex 버전 조합 전체를 검증한 것은 아니며, 아래 명령은 Python 3.14를 재현 기준으로 사용합니다. 동일 Windows PC의 새 로컬 clone·새 가상환경에서 설치와 기본 웹 실행을 사용자 검증했습니다. 다른 PC·macOS/Linux·Windows ARM64 호환성은 미검증입니다.
 
 필수 프로그램:
 
@@ -50,11 +50,10 @@ codex exec --help
 
 ### 2. Clone·가상환경·의존성 설치
 
-공개 주소는 아직 확정하지 않았습니다. 아래 입력에는 소유자가 제공한 접근 가능한 저장소 URL을 넣으세요. 이미 clone했다면 해당 폴더에서 venv 단계부터 진행합니다. 실행 정책 변경이나 venv 활성화는 필요하지 않습니다.
+저장소 주소는 https://github.com/wonyeoe/AgentTrace 입니다. 아래 원격 clone 명령은 저장소에 접근할 수 있을 때 사용합니다. GitHub 공개 상태와 원격 clone 성공은 아직 확인하지 않았습니다. 이미 clone했다면 해당 폴더에서 venv 단계부터 진행합니다. 실행 정책 변경이나 venv 활성화는 필요하지 않습니다.
 
 ```powershell
-$repoUrl = Read-Host '접근 가능한 AgentTrace 저장소 URL'
-git clone $repoUrl AgentTrace
+git clone https://github.com/wonyeoe/AgentTrace.git AgentTrace
 Set-Location AgentTrace
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
@@ -63,7 +62,7 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -B -X utf8 agenttrace_web.py --help
 ```
 
-Python launcher가 없다면 Python 3.14를 가리키는 `python`으로 `py -3.14`를 대체합니다. 고정 의존성을 새 환경에서 실제 설치한 검증은 아직 대기이며, 기존 환경에서의 일치 확인과 구분합니다.
+Python launcher가 없다면 Python 3.14를 가리키는 `python`으로 `py -3.14`를 대체합니다. 사용자는 동일 Windows PC의 새 로컬 clone·Python 3.14 새 가상환경에서 requirements-web.txt 설치, pip check, CLI·웹 도움말, 서버 실행·로그인·빈 Task 대시보드를 확인했습니다. GitHub 원격 clone·다른 PC 호환성 검증·실제 Agent 추가 호출은 수행하지 않았습니다.
 
 ### 3. 로컬 웹 시작
 
@@ -183,7 +182,7 @@ Harness인 AgentTrace가 실행·수집·잠금·저장·참조 연결을 관리
 - Git 변화는 실행 구간의 관측입니다. 다른 사용자·프로세스의 변경일 수 있어 AI의 행위로 단정할 수 없습니다. 바이너리·민감 패턴·용량 제한 등으로 수집이 불완전할 수 있습니다.
 - 전체 후손 프로세스 종료는 미검증입니다(F-REQ-11 미완료, INS-03 Deferred). 웹 취소 API와 보고서 내보내기(F-REQ-12)는 미구현입니다.
 - 전체 sandbox·Prompt Injection 완전 방어, 실제 개인 DB 장애 복원, 모든 동시성·브라우저 접근성, 대규모 성능을 검증하지 않았습니다.
-- Phase 5 종료는 두 핵심 결함의 수정·검증 범위 종료입니다. Phase 6의 새 환경 설치와 최종 공개 준비(F-REQ-13/F-NFR-01)는 대기입니다.
+- Phase 5 종료는 두 핵심 결함의 수정·검증 범위 종료입니다. Phase 6의 문서·이미지 점검과 동일 PC 새 로컬 clone 설치·기본 실행 검증은 완료했습니다. F-REQ-13/F-NFR-01의 GitHub 공개 상태·원격 clone 확인은 남아 있습니다.
 
 ## 프로젝트 문서
 
@@ -198,4 +197,4 @@ Harness인 AgentTrace가 실행·수집·잠금·저장·참조 연결을 관리
 
 ## 라이선스
 
-현재 라이선스 파일은 없습니다. 소유자가 배포·재사용 조건을 결정하기 전까지 특정 오픈소스 라이선스가 부여된 것으로 간주하지 마세요. 공개 여부와 라이선스 결정은 별도 승인 사항입니다.
+소유자 결정에 따라 별도 라이선스 파일을 추가하지 않습니다. 특정 오픈소스 라이선스가 부여된 것으로 간주하지 마세요.
