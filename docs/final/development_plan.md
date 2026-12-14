@@ -1,5 +1,17 @@
 # 최종 개발 단계별 계획
 
+## Phase 5 종료 및 Phase 6 현재 범위
+
+독립 정적 Follow-up에서 FIN-INS-01·02 Closed 가능, 추가 Rework 불필요 판정을 받았고 사용자가 최종 197/197 PASS(259.852초, OK·exit=0)와 함께 종료를 승인했다. [Phase 5 종료](phase5_followup.md)는 두 핵심 결함 범위에 한정하며 실제 브라우저 지연/장애 재현은 생략했다. 기존 INS-03/F-REQ-11, F-REQ-12 미완료·미구현은 유지한다.
+
+사용자는 Phase 6에서 README 공개용 정리, 추적/후보·Git 이력 대표 패턴·의존성·라이선스의 읽기 전용 점검을 요청했다. [공개 준비 기록](phase6_release.md)을 따르며 F-REQ-13/F-NFR-01 최종 검증은 대기다. 새 환경 설치·스크린샷 생성·제품 구현·전체 테스트·실제 Agent 호출·commit/amend/push/공개는 하지 않는다. 아래 단계 범위는 당시 기록이다.
+
+## 현재 Phase 5 범위 결정
+
+독립 Inspector의 `d967902` 정적 검토 결과 Major FIN-INS-01·02에 대해 사용자가 수정·검증과 필수 문서만 승인했다. [Rework 기록](phase5_rework.md)의 신규 회귀 확인 후 전체 자동화 한 번, 독립 Follow-up 대기까지 수행한다. 이전 Phase 4의 Phase 5 미착수 표현은 당시 상태다. 두 결함을 임의 Closed 처리하지 않는다.
+
+F-REQ-11/INS-03 미완료·Deferred 유지, F-REQ-12는 제출 일정·비용상 핵심 결함 수정과 검증을 우선하므로 미구현 유지다. F-REQ-13과 전체 공개 이력 민감정보 감사는 Phase 6 범위이며 이번에는 착수하지 않는다. 요구사항 원문·우선순위 및 기존 마일스톤/Inspection 원문은 유지한다.
+
 ## Phase 4 현재 상태
 
 Phase 3는 사용자 최종 승인·`f977599` 기준선 확립 완료다. Phase 4 요청 범위(F-REQ-08/09/05 검토 저장/10)를 구현하고 [Phase 4 검증 기록](phase4_validation.md)에 Author 자동화·사용자 절차·한계를 구분한다. 사용자 독립 191/191 PASS(167.992초, exit=0) 및 실제 동의 UI·서버 재시작 후 Task/Decision 검토 상태 보존 PASS와 완료 요청에 따라 **Phase 4 완료·UI 결함 Closed**로 기록한다. 5분 만료·Offline 오류·세부 복구 수동 검증은 제출 일정상 생략했고 자동 회귀 범위에서만 확인했다. 사용자가 Phase 4 변경 28개를 커밋한 기준선은 `b63a9f4`다. Phase 5는 별도 요청 시 착수 가능한 후속 단계이며 이번에는 추가 commit/push·Inspection을 수행하지 않는다. 아래 Phase 3 승인 대기/Phase 4 미착수 표현은 이전 작업 당시 이력이다.

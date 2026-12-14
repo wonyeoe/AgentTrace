@@ -1,5 +1,11 @@
 # AgentTrace 최종 개발 요구사항
 
+## Phase 5 종료 및 Phase 6 공개 준비 상태
+
+FIN-INS-01(F-REQ-07/08/09), FIN-INS-02(F-REQ-05/09/10, F-NFR-06)는 독립 정적 Follow-up·사용자 최종 197/197 회귀와 승인에 따라 Closed다. [종료 기록](phase5_followup.md)에 Author/사용자 결과·Inspector 테스트 미실행·실제 브라우저 지연/장애 재현 생략을 구분한다. Phase 5 종료는 두 핵심 결함 범위이며 모든 요구사항·장애 경계 검증 완료가 아니다.
+
+요구사항 원문·우선순위는 변경하지 않는다. F-REQ-11 미완료/INS-03 Deferred, F-REQ-12 미구현을 유지한다. F-REQ-13 및 F-NFR-01 최종 공개 준비 검증은 대기이며 Phase 6의 README·읽기 전용 대표 패턴 점검 결과와 미검증은 [공개 준비 기록](phase6_release.md)을 따른다.
+
 ## Phase 4 현재 구현 상태
 
 Phase 3 사용자 최종 승인·기준선 `f977599` 이후 Phase 4 구현 요청을 반영했다. F-REQ-08 승인/수정/반려·버전 충돌·검토 이력, F-REQ-09 로컬 웹 실행/조회/분석/검토, F-REQ-05 SQLite v4 검토 저장, F-REQ-10 요청·응답·Decision 검색/상태 필터/페이지 이동을 구현했다. 요구사항 원문과 우선순위는 유지한다. **사용자 실제 검증·Rework 재검증 및 완료 요청에 따라 Phase 4 완료·UI 결함 Closed**이며 Author/사용자 자동화 근거와 생략 수동 항목·기존 한계는 [Phase 4 기록](phase4_validation.md)에 분리한다. 전체 요구사항의 무제한 검증 완료를 뜻하지 않는다. F-REQ-12 내보내기는 이번 요청 밖 미구현으로 유지한다. 아래 Phase 3 승인 대기 등은 당시 판정 이력이다.

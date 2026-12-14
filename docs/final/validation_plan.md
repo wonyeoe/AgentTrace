@@ -1,5 +1,17 @@
 # 최종 개발 검증 계획
 
+## Phase 5 종료 및 Phase 6 검증 상태
+
+Author 신규 Python 6/6, Node 24/24, 전체 197/197(174.162초)와 사용자 독립 전체 197/197(259.852초), 모두 OK·exit=0을 구분한다. 독립 Inspector는 정적 Follow-up만 수행했고 기준 완화·변경 범위 내 중대한 회귀 미발견, 추가 Rework 불필요·두 결함 Closed 가능으로 판단했다. 사용자 승인으로 FIN-INS-01·02 Closed다([종료 기록](phase5_followup.md)). 실제 브라우저 지연 응답·장애 재현은 일정상 생략했으며 실제 Agent 추가 호출은 없다.
+
+Phase 6은 README 명령과 구현·설치된 메타데이터의 일치, 추적/후보·전체 로컬 Git 이력 대표 패턴의 읽기 전용 점검이다. 새 환경 설치나 모든 민감정보 부재 증명이 아니며 F-REQ-13/F-NFR-01 최종 검증은 대기다. [공개 준비 기록](phase6_release.md)에 공개 차단·사용자 결정과 스크린샷 절차를 구분한다. 기존 INS-03 Deferred, F-REQ-11 미완료·F-REQ-12 미구현을 유지한다.
+
+## Phase 5 Rework 검증 연결
+
+FIN-INS-01은 두 Decision 이상의 Review 지연·Task/Analysis 전환·동일 ID 재방문·고정 출처/Review 대상·오래된 동작 차단·이미 전송한 POST 결과 격리를 실제 app.js 모의 DOM으로 검사한다. FIN-INS-02는 성공/실패 최종 DB 실패 주입, 실행 중 및 원본 확인 불가, 상세/CLI/웹/필터 일치, 원본 불변, 명시적 sync와 중복 방지를 검사한다. 기존 191개를 유지하며 신규 Python 6개로 197개, 내부 Node 시나리오는 24개(중복 합산하지 않음)다. 신규 검사 확인 후 전체 자동화를 한 번 실행한다.
+
+결과·실제 브라우저 잔여 검증은 [Rework 기록](phase5_rework.md), 사용자 전달 독립 정적 지적은 [Inspection 기록](phase5_inspection.md)을 따른다. Inspector는 직접 테스트를 실행하지 않았고 독립 Follow-up은 대기다. 기존 Phase 4 사용자 PASS/생략 범위를 이번 수정의 실제 검증으로 재사용하지 않는다. F-REQ-11/INS-03 미완료·Deferred, F-REQ-12 미구현, F-REQ-13·전체 공개 이력 감사의 Phase 6 범위를 유지한다.
+
 ## Phase 4 검증 연결
 
 사용자 186/187 결과의 Phase 2 os.replace WinError 5를 별도 추적한다. 기존 테스트를 변경하지 않고 내부 파일 핸들 종료·최종 교체 실패 시 보존·Windows 공유 충돌 3개를 추가했다. 이후 동의 UI Rework는 Node 모의 DOM 16개 시나리오를 실행하는 unittest 1개를 추가하여 전체 191개다(16개를 중복 합산하지 않음). 미재현을 해결로 판정하지 않으며 상세 결과는 Phase 4 기록을 따른다. StarletteDeprecationWarning은 별개다.

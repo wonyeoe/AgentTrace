@@ -9,7 +9,7 @@
 <section id="history"><h1>작업 기록</h1><p>코딩 · 분석 · 검토 상태를 별도로 확인합니다. Git 관측은 AI 작성의 증거가 아닙니다.</p>
 <form id="search" class="filters"><label>요청·응답·Decision 검색<input id="query" maxlength="512"></label>
 <label>코딩 상태<select id="coding"><option value="">전체</option><option>running</option><option>succeeded</option><option>failed</option><option>interrupted</option></select></label>
-<label>최신 분석<select id="analysis-filter"><option value="">전체</option><option>not_requested</option><option>running</option><option>succeeded</option><option>failed</option><option>interrupted</option></select></label>
+<label>최신 분석<select id="analysis-filter"><option value="">전체</option><option>not_requested</option><option>running</option><option>succeeded</option><option>failed</option><option>interrupted</option><option>unknown</option></select></label>
 <label>검토 상태<select id="review-filter"><option value="">전체</option><option>unreviewed</option><option>approved</option><option>edited</option><option>rejected</option></select></label><button>검색</button></form>
 <p id="summary"></p><div id="task-list"></div><div class="actions"><button id="previous">이전</button><span id="page"></span><button id="next">다음</button><button id="refresh">새로고침</button></div><p id="search-scope" class="muted"></p></section>
 <section id="new-task" hidden><h1>새 Coding Task</h1><form id="task-form" novalidate>

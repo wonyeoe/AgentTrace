@@ -26,7 +26,7 @@ async function setup() {
   const calls=[],timers=new Map(),storage=new Map();let sequence=0,now=1000;
   let handler=async()=>response({message:'login required'},401);
   class Clock extends Date {static now(){return now;}}
-  const context=vm.createContext({document:{getElementById:get,createElement:()=>new Element()},
+  const context=vm.createContext({document:{getElementById:get,createElement:tag=>Object.assign(new Element(),{tag})},
     crypto:{randomUUID:()=>`key-${++sequence}`},URLSearchParams,Date:Clock,
     sessionStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)||null,removeItem:k=>storage.delete(k)},
     setTimeout:(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id),
@@ -45,6 +45,76 @@ async function setup() {
   return ui;
 }
 const failedJob={job_id:'job-fixture',kind:'coding',status:'failed',error:{message:'모의 실패',code:'fixture'}};
+
+const descendants=n=>[n,...n.children.flatMap(descendants)];
+const reviewView=()=>({review_status:'unreviewed',version:0,revision_id:'rev',current:{content:{what:'what',why:null,how:null},provenance:{}},history:[]});
+const decision=id=>({decision_id:id,what:id,why:null,how:null,evidence_status:'insufficient',rationale_kind:'explicit',semantic_status:'human_review_required',limitations:[],code_change_refs:[],evidence_refs:[
+  {source_type:'event',source_id:'event',event_sequence:1,quote:null}, {source_type:'git_change',source_id:'change',change_id:'change-fixed',quote:null}]});
+function analysisRoutes(u, intercept=()=>null) {
+  u.route((url,options)=>{
+    const intercepted=intercept(url,options);if(intercepted)return intercepted;
+    if(url.includes('/reviews'))return response(reviewView());
+    if(url.startsWith('/api/analyses/')) {const id=url.split('/').at(-1);return response({analysis:{analysis_id:id,task_id:id==='B'?'task-B':'task-A',status:'succeeded'},persistence_status:'synced',result:{limitations:[],decisions:[decision(id+'-1'),decision(id+'-2')]}});}
+    if(url.endsWith('/analyses'))return response([]);
+    if(url.includes('/events?'))return response({items:[],next_sequence:null});
+    if(url.endsWith('/changes'))return response({changes:[],status:'complete'});
+    if(url.includes('/changes/'))return response({change_id:'change-fixed'});
+    if(url.startsWith('/api/tasks/'))return response({task:{status:'succeeded',user_request:'fixture',ai_responses:[]},persistence_status:'synced'});
+    throw Error('Unexpected fixture route '+url);
+  });
+}
+for(const destination of ['task','analysis','same-analysis-revisit']) test('FIN-INS-01 delayed Review across '+destination,async()=>{
+  const u=await setup();const delayed=deferred();let held=false;
+  analysisRoutes(u,url=>{if(url.includes('/A/decisions/A-1/reviews')&&!held){held=true;return delayed.promise;}});
+  await u.eval("openTask('task-A')");const old=u.eval("openAnalysis('A')");await tick();
+  if(destination==='task')await u.eval("openTask('task-B');");
+  else if(destination==='analysis')await u.eval("openAnalysis('C')");
+  else {await u.eval("openAnalysis('C')");await u.eval("openAnalysis('A')");}
+  const box=u.get('analysis-detail'), before=box.children.slice();
+  delayed.resolve(response(reviewView()));await old;
+  assert.deepEqual(box.children,before);assert.equal(u.calls.filter(c=>c.url.includes('/A/decisions/A-2/reviews')).length,destination==='same-analysis-revisit'?1:0);
+});
+test('FIN-INS-01 fixed source targets and stale Review actions are blocked',async()=>{
+  const u=await setup();analysisRoutes(u);await u.eval("openTask('task-A')");await u.eval("openAnalysis('A')");
+  const nodes=descendants(u.get('analysis-detail'));const sources=nodes.filter(n=>n.tag==='button'&&n.textContent==='보존 출처 확인');
+  for(const b of sources.slice(0,2))await b.listeners.click[0]();
+  assert.ok(u.calls.some(c=>c.url==='/api/tasks/task-A/events?after_sequence=0&limit=1'));
+  assert.ok(u.calls.some(c=>c.url==='/api/tasks/task-A/changes/change-fixed'));
+  const form=nodes.find(n=>n.tag==='form');nodes.find(n=>n.tag==='select').value='approve';
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(u.calls.find(c=>c.options.method==='POST').url,'/api/analyses/A/decisions/A-1/reviews');
+  await u.eval("openTask('task-B')");u.calls.length=0;await form.onsubmit({preventDefault(){}});await sources[0].listeners.click[0]();
+  assert.equal(u.calls.length,0);assert.match(u.get('notice').textContent,/화면|대상/);
+});
+test('FIN-INS-01 already sent Review stays targeted but response cannot alter new screen',async()=>{
+  const u=await setup();const delayed=deferred();analysisRoutes(u,(url,o)=>o.method==='POST'?delayed.promise:null);
+  await u.eval("openTask('task-A')");await u.eval("openAnalysis('A')");const nodes=descendants(u.get('analysis-detail'));
+  nodes.find(n=>n.tag==='select').value='approve';const pending=nodes.find(n=>n.tag==='form').onsubmit({preventDefault(){}});await tick();
+  assert.equal(u.calls.at(-1).url,'/api/analyses/A/decisions/A-1/reviews');
+  await u.eval("openTask('task-B')");await u.eval("openAnalysis('B')");const before=u.get('analysis-detail').children.slice();const count=u.calls.length;
+  delayed.resolve(response(reviewView()));await pending;await tick();
+  assert.deepEqual(u.get('analysis-detail').children,before);assert.equal(u.calls.length,count);
+});
+test('FIN-INS-02 history labels distinguish coding synced from analysis pending',async()=>{
+  const u=await setup();u.route(()=>response({items:[{task_id:'t',request:'fixture',coding_status:'succeeded',coding_persistence_status:'synced',persistence_status:'synced',analysis_status:'failed',analysis_persistence_status:'pending',analysis_warning:'analysis-sync 필요',review_statuses:[],pending_reviews:0,lifecycle:'finished'}],total:1,page:1,page_size:20,warnings:[],scope:'fixture'}));
+  await u.eval('history()');const text=descendants(u.get('task-list')).map(n=>n.textContent).join(' ');
+  assert.match(text,/코딩 저장: synced/);assert.match(text,/분석 저장: pending/);assert.match(text,/분석 실행: failed/);assert.match(text,/analysis-sync/);
+});
+test('FIN-INS-01 delayed source response cannot mutate an obsolete card',async()=>{
+  const u=await setup();const delayed=deferred();analysisRoutes(u,url=>url.includes('/events?')&&url.endsWith('limit=1')?delayed.promise:null);
+  await u.eval("openTask('task-A')");await u.eval("openAnalysis('A')");
+  const evidence=descendants(u.get('analysis-detail')).find(n=>n.tag==='details'&&n.children.some(c=>c.tag==='button'&&c.textContent==='보존 출처 확인'));
+  const button=evidence.children.find(c=>c.tag==='button');const before=evidence.children.slice();const pending=button.listeners.click[0]();await tick();
+  await u.eval("openTask('task-B')");delayed.resolve(response({items:[{sequence:1}]}));await pending;
+  assert.deepEqual(evidence.children,before);assert.equal(u.get('analysis-detail').children.length,0);
+});
+test('FIN-INS-01 returning to the same Task rejects an old detail response',async()=>{
+  const u=await setup();const delayed=deferred();let held=false;
+  analysisRoutes(u,url=>{if(url==='/api/tasks/task-A'&&!held){held=true;return delayed.promise;}});
+  const pending=u.eval("openTask('task-A')");await tick();await u.eval("openTask('task-B')");await u.eval("openTask('task-A')");
+  const before=u.get('task-detail').children.slice();delayed.resolve(response({task:{status:'failed',user_request:'stale',ai_responses:[]}}));await pending;
+  assert.deepEqual(u.get('task-detail').children,before);
+});
 
 test('Task 준비 조건: 경로, 사전 확인, 공백 요청, 정상 read-only 요청',async()=>{
   const u=await setup();assert.equal(u.get('run-task').disabled,true);await u.preflight();

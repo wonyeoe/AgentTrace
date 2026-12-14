@@ -1,6 +1,12 @@
 # AgentTrace 최종 개발 아키텍처
 
-## Phase 4 구현 연결 (사용자 검증·승인 전)
+## Phase 5 Rework의 조회·화면 맥락 계약
+
+`d967902`의 독립 정적 Inspection 후 FIN-INS-01·02를 수정했다. Task/Analysis 요청 세대와 Decision별 고정 ID 맥락을 사용하고 관련 비동기 응답 후 화면 반영 전에 재검사한다. 전환 뒤 오래된 동작은 차단하지만 이미 접수한 Review POST의 저장을 취소했다고 주장하지 않는다. 기존 검토 버전·중복 키·append-only 계약은 유지한다.
+
+최신 분석 목록/필터는 상세와 같은 AnalysisService.show 정책을 사용한다. pending이면 확인 가능한 원본 실행 상태와 DB 저장 상태를 분리하고, 원본 확인 실패는 unknown으로 표시한다. synced 정합성 오류의 상세 거부는 유지한다. CLI/웹 목록에 coding_persistence_status·analysis_persistence_status·analysis_status_source·analysis_database_status·analysis_warning을 추가하며 기존 persistence_status는 코딩 저장 상태로 유지한다. 조회에 암묵적 sync·Agent 실행은 없다. 세부 상태표와 한계는 [Rework 기록](phase5_rework.md)을 따른다. 독립 정적 Follow-up·사용자 최종 회귀 및 승인으로 두 결함은 Closed이며 실제 브라우저 지연/장애 재현은 생략했다([종료 기록](phase5_followup.md)).
+
+## Phase 4 구현 연결 (사용자 검증·완료 후)
 
 Phase 3 승인 기준선은 `f977599`다. `agenttrace_web.py`는 FastAPI·127.0.0.1 단일 worker 서버이고 `agenttrace_static/`의 세 파일만 정적으로 제공한다. `TaskService`/`AnalysisService`를 백그라운드 Jobs에서 호출하며 `ReviewService`/`QueryService`는 CLI와 웹이 공유한다. 아래 API/모델 표는 최초 설계안이고 실제 경로·차이는 [Phase 4 기록](phase4_validation.md)을 따른다.
 
@@ -10,7 +16,9 @@ Phase 3 승인 기준선은 `f977599`다. `agenttrace_web.py`는 FastAPI·127.0.
 
 웹은 202 job_id를 먼저 반환하고 실제 Task/Analysis 생성 콜백으로 resource_id를 제공한다. job 상태는 서버 메모리이며 원본 Task/Analysis는 기존 저장 계약으로 지속된다. 재시작 후 job을 자동 재실행하지 않고 저장 목록에서 미완료를 확인한다. 대기열 없이 활성 웹 요청을 거부하며 CLI 충돌은 공통 ExecutionLock으로 차단한다. 초기 설계의 202 즉시 task_id 방식과 이 차이를 명시한다.
 
-일회성 코드 10분/5회 시도, HttpOnly·SameSite=Strict 8시간 세션, 정확한 Host/Origin·CSRF·본문 1 MiB 검사, CSP/no-store, textContent 렌더링을 적용한다. 코드·세션은 메모리만 사용하고 access log는 끈다. 실제 브라우저 검증 전이며 악성 로컬 사용자/전체 sandbox 방어 보장은 아니다. 검색은 바인딩 SQL로 읽은 필드의 Python casefold 부분 문자열 비교이며 로컬 규모의 전체 스캔이다. 전체 로그 검색/FTS/원격 공개/취소/내보내기는 이번 구현 밖이다.
+일회성 코드 10분/5회 시도, HttpOnly·SameSite=Strict 8시간 세션, 정확한 Host/Origin·CSRF·본문 1 MiB 검사, CSP/no-store, textContent 렌더링을 적용한다. 코드·세션은 메모리만 사용하고 access log는 끈다. Phase 4의 실제 웹 실행·검토·동의 UI·새로고침·서버 재시작 검증은 사용자 완료 범위이며, 생략된 만료/Offline/세부 복구 수동 검증과 이번 Rework 실제 브라우저 검증은 별도로 남는다. 악성 로컬 사용자/전체 sandbox 방어 보장은 아니다. 검색은 바인딩 SQL로 읽은 필드의 Python casefold 부분 문자열 비교이며 로컬 규모의 전체 스캔이다. 전체 로그 검색/FTS/원격 공개/취소/내보내기는 이번 구현 밖이다.
+
+`rationale_kind=explicit`은 기록에 표현된 선택/설명이라는 모델 분류이며 명시적 WHY가 검증되었다는 뜻은 아니다. why=null과 공존할 수 있고 이 경우 근거 부족으로 처리한다. why가 있는 explicit은 Event 인용을 요구하지만 인용 존재/문자열 정합성이 WHY의 의미적 충분성을 보장하지 않는다. 추출 품질·작업 내용과 결정 구분·Human Review는 별도이며 원본 분류를 자동 재작성하지 않는다.
 
 ## 상태와 설계 범위
 

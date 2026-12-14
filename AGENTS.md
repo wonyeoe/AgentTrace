@@ -1,6 +1,22 @@
 # AgentTrace 개발 지침
 
-## 현재 Phase 4 작업 범위 (이전 단계 작업 제한에 우선)
+## 현재 Phase 5 종료 및 Phase 6 공개 준비
+
+사용자는 독립 정적 Follow-up의 FIN-INS-01·02 Closed 가능 판정과 최종 독립 자동화 197/197(259.852초, OK·exit=0)을 근거로 두 결함 Closed를 승인했다. [종료 기록](docs/final/phase5_followup.md)을 따른다. Inspector는 직접 테스트를 실행하지 않았고 실제 브라우저 지연/장애 재현은 일정상 생략했다. Author 197/197(174.162초)와 구분한다. Phase 5 종료는 두 핵심 결함 수정·검증 범위에 한정한다.
+
+이번 Phase 6은 공개용 README 정리와 읽기 전용 공개 준비 점검만 수행한다. [공개 준비 기록](docs/final/phase6_release.md)에 범위·발견·미검증을 남긴다. F-REQ-13/F-NFR-01 최종 공개 준비 검증은 대기이며 새 환경 설치·전체 테스트·실제 Agent 호출·제품 기능 변경은 하지 않는다. 실제 스크린샷은 사용자가 확보한다. 민감정보 값은 출력하지 않고 파일·커밋·유형만 보고한다. 이력 수정·삭제·라이선스 임의 선택·commit/amend/push/공개는 금지한다. INS-01·02 Resolved, INS-03 Deferred, F-REQ-11 미완료, F-REQ-12 미구현은 유지한다.
+
+## Phase 5 Final Inspection Rework 당시 범위
+
+사용자는 독립 Inspector의 `d967902` 정적 검토에서 보고된 Major FIN-INS-01·02 수정과 필수 문서 보완을 승인했다. 이전 Phase 4의 Phase 5 착수 금지는 당시 범위다. 현재는 분석 화면의 비동기 대상 혼동과 최종 분석 DB 실패 후 목록/필터 상태 불일치만 수정한다. [Inspection](docs/final/phase5_inspection.md)과 [Rework](docs/final/phase5_rework.md)를 따른다. Inspector는 직접 테스트를 실행하지 않았으며 Author의 회귀 검사와 구분한다.
+
+- 신규 회귀 검사를 먼저 확인하고 전체 자동화는 한 번 실행한다. 가상 자료·실패 주입만 사용하며 실제 Agent 호출·사용자 기록 변경은 금지한다.
+- Author 신규 회귀 Python 6/6·Node 24/24, 전체 한 번 197/197(174.162초, OK·exit=0)을 확인했다. 실제 브라우저와 독립 Follow-up은 대기다. 추가 변경·실패 근거 없이 전체 테스트를 반복하지 않는다.
+- 당시 FIN-INS-01·02는 Author Reworked·독립 Follow-up 대기였다. 후속 사용자 승인 Closed는 위 종료 기록을 따른다. 기존 Phase 4 동의 UI Closed, INS-01·02 Resolved와 INS-03 Deferred를 유지한다.
+- F-REQ-11 미완료, F-REQ-12는 제출 일정상 핵심 결함 수정·검증 우선으로 미구현, F-REQ-13·전체 공개 이력 감사는 Phase 6 범위다. 요구사항 원문·우선순위는 바꾸지 않는다.
+- commit/amend/push/공개·Phase 6 착수·불필요한 리팩토링은 하지 않는다. explicit은 명시적 WHY의 검증 성공을 뜻하지 않으며 why=null의 근거 부족·의미 검토 한계를 보존한다.
+
+## Phase 4 완료 기록 (당시 작업 범위)
 
 사용자는 Phase 3 사용자 검증·최종 승인을 완료하고 기준선 `f977599`에서 Phase 4 구현을 요청했다. 착수 시 HEAD와 Clean 작업 트리를 확인했다. 아래 Phase 3·Phase 0의 문서화 전용/Phase 4 착수 금지는 당시 작업 이력이며 현재 요청을 제한하지 않는다.
 

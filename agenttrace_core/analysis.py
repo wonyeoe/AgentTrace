@@ -345,19 +345,42 @@ class AnalysisService:
         return directory, record, result
 
     def show(self, analysis_id):
-        directory, record, result = self._read(analysis_id)
+        validate_task_id(analysis_id)
         persistence = "unindexed"
+        row = None
         if self.db_path.exists():
             try:
                 with Database(self.db_path, readonly=True) as db:
                     row = db.analysis(analysis_id)
                 if row:
                     persistence = row["persistence_status"]
-                    if persistence == "synced" and (row["hashes_json"] != encode(self._hashes(directory)) or row["record_json"] != encode(record)):
-                        raise RecordConflict("분석 파일/DB 불일치. 자동 덮어쓰기하지 않습니다.")
             except sqlite3.Error:
                 persistence = "unavailable"
-        return dict(analysis=record, result=result, persistence_status=persistence)
+        database_status = json.loads(row["record_json"])["status"] if row else None
+        try:
+            directory, record, result = self._read(analysis_id)
+            if record.get("status") not in ("running", "succeeded", "failed", "interrupted"):
+                raise RecordConflict("분석 상태 형식 불일치")
+            validate_task_id(record.get("task_id"))
+            if row and record["task_id"] != row["task_id"]:
+                raise RecordConflict("분석 Task 참조 불일치")
+        except (OSError, ValueError, TypeError, AttributeError, RecursionError):
+            # pending DB의 running은 최종 결과가 아니다. 원본 확인 실패를 실행 중으로 추측하지 않는다.
+            # synced 원본 손상은 기존 엄격한 오류 계약을 유지한다.
+            if not row or persistence != "pending":
+                raise
+            return dict(analysis=dict(analysis_id=analysis_id, task_id=row["task_id"], status="unknown",
+                                      validation_status="unavailable"), result=None, persistence_status=persistence,
+                        database_status=database_status, status_source="unavailable",
+                        source_warning="분석 원본 상태를 확인할 수 없습니다. DB 상태는 미확정입니다. 원본을 확인한 뒤 명시적 analysis-sync가 필요합니다.")
+        if persistence == "synced" and (row["hashes_json"] != encode(self._hashes(directory)) or row["record_json"] != encode(record)):
+            raise RecordConflict("분석 파일/DB 불일치. 자동 덮어쓰기하지 않습니다.")
+        warning = None
+        if persistence == "pending":
+            warning = ("분석 실행 중 · 저장 pending (조회 시점 원본 기준)." if record["status"] == "running" else
+                       "분석 원본은 종료 상태이나 DB 저장 pending입니다. 명시적 analysis-sync가 필요합니다.")
+        return dict(analysis=record, result=result, persistence_status=persistence, database_status=database_status,
+                    status_source="verified" if persistence == "synced" else "raw", source_warning=warning)
 
     def list(self, task_id):
         load_task(task_id, self.tasks.tasks)

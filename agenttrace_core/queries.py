@@ -6,6 +6,7 @@ from pathlib import Path
 from .database import Database
 from .paths import DATA
 from .records import load_task, validate_task_id
+from .analysis import AnalysisService
 
 
 class QueryService:
@@ -16,7 +17,7 @@ class QueryService:
     def tasks(self, *, query="", coding_status="", analysis_status="", review_status="", page=1, page_size=20):
         if coding_status not in ("", "running", "succeeded", "failed", "interrupted"):
             raise ValueError("잘못된 코딩 상태 필터")
-        if analysis_status not in ("", "not_requested", "running", "succeeded", "failed", "interrupted"):
+        if analysis_status not in ("", "not_requested", "running", "succeeded", "failed", "interrupted", "unknown"):
             raise ValueError("잘못된 분석 상태 필터")
         if review_status not in ("", "unreviewed", "approved", "edited", "rejected"):
             raise ValueError("잘못된 검토 상태 필터")
@@ -31,7 +32,7 @@ class QueryService:
                 rows = [dict(r) for r in db.connection.execute("SELECT t.*,p.display_name,p.canonical_path FROM tasks t LEFT JOIN projects p ON t.project_id=p.project_id")]
                 if version >= 3:
                     for row in db.connection.execute("SELECT * FROM analyses ORDER BY rowid"):
-                        analyses.setdefault(row["task_id"], []).append(json.loads(row["record_json"]))
+                        analyses.setdefault(row["task_id"], []).append(dict(row))
                     for row in db.connection.execute("SELECT a.task_id,d.* FROM decisions d JOIN analyses a ON a.analysis_id=d.analysis_id"):
                         decisions.setdefault(row["task_id"], []).append(dict(json.loads(row["record_json"]), analysis_id=row["analysis_id"]))
                 if version >= 4:
@@ -69,7 +70,20 @@ class QueryService:
                 status = review["status"] if review else "unreviewed"
                 if (not needle or any(needle in t.casefold() for t in dt)) and (not review_status or status == review_status):
                     matched_decisions.append(dict(decision_id=d["decision_id"], analysis_id=d["analysis_id"], what=d["what"], review_status=status))
-            latest = attempts[-1]["status"] if attempts else "not_requested"
+            latest, analysis_persistence, source, warning, database_status = "not_requested", "not_requested", None, None, None
+            if attempts:
+                latest_row = attempts[-1]
+                try:
+                    shown = AnalysisService(self.data).show(latest_row["analysis_id"])
+                    if shown["analysis"]["task_id"] != row["task_id"]:
+                        raise ValueError("분석 Task 참조 불일치")
+                    latest = shown["analysis"]["status"]
+                    analysis_persistence = shown["persistence_status"]
+                    source, warning, database_status = shown["status_source"], shown["source_warning"], shown["database_status"]
+                except (OSError, ValueError):
+                    latest, analysis_persistence, source = "unknown", "unavailable", "unavailable"
+                    database_status = json.loads(latest_row["record_json"])["status"]
+                    warning = "분석 원본/DB 정합성을 확인할 수 없습니다. 상세 조회 오류를 확인하세요. DB 상태를 확정 결과로 사용하지 않습니다."
             if coding_status and task["status"] != coding_status:
                 continue
             if analysis_status and latest != analysis_status:
@@ -81,6 +95,8 @@ class QueryService:
             metadata = json.loads(row["metadata_json"]) if row["metadata_json"] else {}
             matches.append(dict(task_id=row["task_id"], request=task["user_request"], coding_status=task["status"],
                 analysis_status=latest, review_statuses=sorted(statuses), pending_reviews=sum(1 for d in ds if d["decision_id"] not in review_rows),
+                coding_persistence_status=row["persistence_status"], analysis_persistence_status=analysis_persistence,
+                analysis_status_source=source, analysis_warning=warning, analysis_database_status=database_status,
                 mode=row["mode"], project=row["display_name"], project_path=row["canonical_path"],
                 started_at=metadata.get("started_at"), created_at=row["created_at"], lifecycle=row["lifecycle"],
                 origin=row["origin"], persistence_status=row["persistence_status"], decisions=matched_decisions))
